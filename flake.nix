@@ -15,7 +15,7 @@
       forEachSystem = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
-      # One shell for every project here: uv for the Python ones, Julia 1.12 (the
+      # One shell for every project here: uv for the Python ones, Julia 1.13 (the
       # version in sde-attractor's Manifest.toml), Rust for seismic-wave-modeller,
       # gfortran and make for critical_cell, and ffmpeg for the animations.
       devShells = forEachSystem (pkgs: {
@@ -23,7 +23,7 @@
           packages = with pkgs; [
             git
             uv
-            julia_112-bin
+            julia_113-bin
             cargo
             rustc
             rustfmt
