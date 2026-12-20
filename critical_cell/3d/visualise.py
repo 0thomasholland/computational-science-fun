@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.12"
+# dependencies = [
+#     "matplotlib",
+#     "numpy",
+# ]
+# ///
 """
 3D Visualization of Critical Cellular Automaton
 Reads output from the Fortran simulation and creates an animated MP4 video
