@@ -9,3 +9,10 @@ target
 *.pdb
 **/mutants.out*/
 **/output/**/
+
+# Python
+.venv/
+__pycache__/
+
+# Nix
+.direnv/
