@@ -12,7 +12,7 @@ julia = "1"
 StaticArrays = "1"
 
 [extras]
-Test = "8dfed614-e22c-358a-b077-2b7ab7abb90c"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
 test = ["Test"]
