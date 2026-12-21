@@ -1,36 +1,37 @@
-# Computational Science Playground
+# Computational Science Projects
 
-Personal collection of computational physics and mathematics projects. Each is self-contained with its own build system and dependencies.
+Small computational physics and maths projects that I have written while learning. Each README explains the method and shows the results.
 
 ## Projects
 
-### [Seismic Wave Modeller](seismic-wave-modeller/README.md) — Rust
-2D elastic wave forward modeller using the Virieux staggered-grid finite-difference scheme. Simulates P- and S-wave propagation through heterogeneous media with configurable material properties. Outputs animated GIFs of the wavefield.
+### [Seismic wave modeller](seismic-wave-modeller/README.md) (Rust)
 
-![Seismic wave model](seismic-wave-modeller/output/1.gif)
+A 2D elastic wave simulator using finite differences on a staggered grid. It handles layers and blocks of different rock, so waves reflect, refract and convert between P and S at the boundaries.
 
----
+![P-waves from three sources in a 16 km × 16 km uniform medium, reflecting off the edges](seismic-wave-modeller/output/1.gif)
 
-### [Critical Cellular Automaton](critical_cell/README.md) — Fortran
-Sandpile model (Bak–Tang–Wiesenfeld) demonstrating self-organised criticality. Grains are added one at a time; cells exceeding a threshold topple and trigger avalanches. Three variants: 2D, 3D, and an OpenMP-parallelised 2D version using checkerboard domain decomposition for large (2000×2000) grids.
+### [Two limit cycles with noise](sde-attractor/README.md) (Julia)
 
----
+A stochastic differential equation with two circular limit cycles, where noise moves the system from one to the other. It is solved two ways: as single random trajectories, and as a Fokker–Planck equation for the whole probability density.
 
-### [Dual Limit Cycle SDE](sde-attractor/README.md) — Julia
-Stochastic dynamical system with two stable limit cycles connected by noise-driven (Kramers) transitions. Includes an Itô SDE trajectory integrator with automatic transition detection and a Fokker-Planck PDE solver that evolves the probability density forward in time. Barrier height controls transition rates via Kramers' formula.
+<img src="sde-attractor/density.gif" width="360" alt="Probability density starting inside the lower cycle, circulating around it and leaking into the upper one">
 
----
+### [Sill cooling](sill-cooler/README.md) (Python)
 
-### [N-Body Gravitational Solver](nBodySolver/README.md) — Julia
-Early-stage N-body gravitational simulator. Core data structures (positions, velocities, masses in 3D) are defined; force calculation and integration are in progress.
+Heat conduction through 1 km of rock above a cooling sill, from a past exam paper. The hottest rock does not stay next to the sill: after 10,000 years it is about 280 m above it.
 
----
+![Temperature against time and height above the sill](sill-cooler/output_smol.png)
 
-## Languages & Tools
+### [Sandpile model](critical_cell/README.md) (Fortran)
 
-| Project | Language | Key dependencies |
-|---------|----------|-----------------|
-| seismic-wave-modeller | Rust | ndarray, rayon, plotters, clap |
-| critical_cell | Fortran | gfortran, OpenMP |
-| sde-attractor | Julia | DifferentialEquations.jl, CairoMakie, JLD2 |
-| nBodySolver | Julia | (none yet) |
+The Bak–Tang–Wiesenfeld sandpile, in which adding single grains sets off avalanches. There are 2D, 3D and OpenMP versions.
+
+### [N-body gravity](nBodySolver/README.md) (Julia)
+
+A small library for point masses under Newtonian gravity, with a leapfrog integrator. It works, but has no example simulation yet.
+
+## Running the projects
+
+Each README has its own instructions. With [Nix](https://nixos.org), `nix develop` in this folder gives a shell with Rust, Julia, gfortran, uv, make and ffmpeg.
+
+Images and videos are stored with [Git LFS](https://git-lfs.com), which is not in the Nix shell. Without it, a clone contains small text files in their place.
