@@ -6,8 +6,7 @@ pub struct MaterialProperties {
     pub mu: Array2<f64>,
     pub rho: Array2<f64>,
 
-    // Pre-computed averaged values at staggered positions
-    // These are what you'll actually use in the time-stepping
+    // Averaged onto the staggered positions; used by the time-stepping
     pub rho_vx: Array2<f64>, // Density at vx positions (i+1/2, k)
     pub rho_vz: Array2<f64>, // Density at vz positions (i, k+1/2)
     pub mu_xz: Array2<f64>,  // Mu at sigma_xz positions (i+1/2, k+1/2)
@@ -15,16 +14,12 @@ pub struct MaterialProperties {
 
 impl MaterialProperties {
     pub fn new(vp: Array2<f64>, vs: Array2<f64>, rho: Array2<f64>) -> Self {
-        // Get dimensions
         let (nx, nz) = vp.dim();
 
-        // Convert to lambda and mu
-
-        // Create empty arrays for lambda and mu
         let mut lambda = Array2::<f64>::zeros((nx, nz));
         let mut mu = Array2::<f64>::zeros((nx, nz));
 
-        // Fill lambda and mu arrays using the formulas
+        // mu = rho vs², lambda = rho vp² - 2 mu
         for i in 0..nx {
             for k in 0..nz {
                 let vp_ik = vp[[i, k]];
@@ -36,7 +31,6 @@ impl MaterialProperties {
             }
         }
 
-        // Pre-compute staggered values
         let rho_vx = Self::average_to_vx(&rho);
         let rho_vz = Self::average_to_vz(&rho);
         let mu_xz = Self::average_to_xz(&mu);
@@ -52,7 +46,7 @@ impl MaterialProperties {
     }
 
     fn harmonic_mean(a: f64, b: f64) -> f64 {
-        // Handle edge case: what if a or b are both zero?
+        // Avoid 0/0 when both are zero
         if a == 0.0 && b == 0.0 {
             0.0
         } else {
@@ -98,16 +92,10 @@ impl MaterialProperties {
     }
 
     fn average_to_xz(mu: &Array2<f64>) -> Array2<f64> {
-        // Average to sigma_xz positions (i+1/2, k+1/2)
-        // Need to average over 4 points
+        // Harmonic mean of the 4 surrounding points, at sigma_xz positions (i+1/2, k+1/2)
         let (nx, nz) = mu.dim();
         let mut result = Array2::<f64>::zeros((nx, nz));
 
-        // For each (i, k):
-        //   If i < nx-1 AND k < nz-1:
-        //     Average mu from 4 corners: (i,k), (i+1,k), (i,k+1), (i+1,k+1)
-        //     You can do harmonic mean of 4 values
-        //   Else: handle boundaries
         for i in 0..nx {
             for k in 0..nz {
                 if i < nx - 1 && k < nz - 1 {
@@ -123,7 +111,7 @@ impl MaterialProperties {
                         4.0 / (1.0 / m1 + 1.0 / m2 + 1.0 / m3 + 1.0 / m4)
                     };
                 } else {
-                    // Boundary case: just take the value at (i,k)
+                    // No neighbours past the edge, so use the value at (i,k)
                     result[[i, k]] = mu[[i, k]];
                 }
             }

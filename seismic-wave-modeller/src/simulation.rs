@@ -11,8 +11,8 @@ pub struct Source {
     pub z: usize,
     pub amplitude: f64,
     pub frequency: f64,
-    triggered: bool,           // Add this
-    trigger_time: Option<f64>, // Add this - when to trigger (in seconds)
+    triggered: bool,
+    trigger_time: Option<f64>, // Seconds
 }
 
 impl Source {
@@ -59,10 +59,9 @@ impl Source {
 pub struct SimulationParams {
     pub dt: f64,              // Time step (seconds)
     pub nt: usize,            // Number of time steps
-    pub report_period: usize, // How many times to report progress
+    pub report_period: usize,
 
-    // Source parameters
-    pub sources: Vec<Source>, // Time delay for source (seconds)
+    pub sources: Vec<Source>,
     pub cfl_safety: f64,      // CFL safety factor
 }
 
@@ -90,16 +89,13 @@ impl SimulationParams {
     }
 
     pub fn total_time(&self) -> f64 {
-        // Total simulation time from number of time steps and time step size
-        // nt * dt
         self.nt as f64 * self.dt
     }
 
     pub fn check_cfl(&self, dx: f64, dz: f64, vp_max: f64) -> bool {
         // CFL condition for 2D elastic waves with staggered grid:
         // dt <= CFL_safety × min(dx, dz) / (vp_max × √2)
-        // where CFL_safety is typically 0.5
-        // returns true is safe, false if unstable
+        // Returns true if dt is within that limit
 
         let min_spacing = dx.min(dz);
         // 2D CFL condition requires 1/√2 factor
@@ -109,7 +105,6 @@ impl SimulationParams {
     }
 
     pub fn compute_stable_dt(&self, dx: f64, dz: f64, vp_max: f64) -> f64 {
-        // Helper function to compute a stable time step
         // 2D CFL: CFL_safety × min(dx, dz) / (vp_max × √2)
         self.cfl_safety * dx.min(dz) / (vp_max * 2.0_f64.sqrt())
     }
@@ -137,14 +132,13 @@ impl Simulation {
         }
         for (idx, source) in params.sources.iter().enumerate() {
             if source.x >= grid.nx || source.z >= grid.nz {
-                // Changed from i,k to x,z
                 panic!(
                     "Source {} at ({}, {}) is outside grid bounds ({}, {})",
                     idx,
                     source.x,
                     source.z,
                     grid.nx,
-                    grid.nz // Changed from i,k to x,z
+                    grid.nz
                 );
             }
         }
@@ -160,13 +154,10 @@ impl Simulation {
     }
 
     pub fn current_time(&self) -> f64 {
-        // Return current time based on timestep
         self.current_timestep as f64 * self.params.dt
     }
 
     pub fn is_finished(&self) -> bool {
-        // Check if simulation has run all timesteps
-        // current_timestep >= nt
         self.current_timestep >= self.params.nt
     }
     fn find_max_vp(materials: &MaterialProperties) -> f64 {
@@ -176,10 +167,6 @@ impl Simulation {
         let (nx, nz) = materials.lambda.dim();
         let mut vp_max = 0.0;
 
-        // TODO: Loop over all grid points and find max Vp
-        // For each (i, k):
-        //   vp = sqrt((lambda[[i,k]] + 2.0 * mu[[i,k]]) / rho[[i,k]])
-        //   vp_max = vp_max.max(vp)
         for i in 0..nx {
             for k in 0..nz {
                 let lambda = materials.lambda[[i, k]];
@@ -209,7 +196,6 @@ impl Simulation {
 
         for i in 1..nx - 1 {
             for k in 1..nz - 1 {
-                // Get material properties at this point
                 let lambda = self.materials.lambda[[i, k]];
                 let mu = self.materials.mu[[i, k]];
                 let lambda_plus_2mu = lambda + 2.0 * mu;
@@ -226,9 +212,6 @@ impl Simulation {
                     - self.wavefield_current.vz[[i, k - 1]])
                     / dz;
 
-                // Update stresses
-                // sigma_xx_new = sigma_xx_old + dt * [(λ+2μ) * dvx_dx + λ * dvz_dz]
-                // sigma_zz_new = sigma_zz_old + dt * [λ * dvx_dx + (λ+2μ) * dvz_dz]
                 let sigma_xx_new = self.wavefield_current.sigma_xx[[i, k]]
                     + dt * (lambda_plus_2mu * dvx_dx + lambda * dvz_dz);
                 let sigma_zz_new = self.wavefield_current.sigma_zz[[i, k]]
@@ -260,8 +243,6 @@ impl Simulation {
                     - self.wavefield_current.vz[[i, k]])
                     / dx;
 
-                // Update shear stress
-                // sigma_xz_new = sigma_xz_old + dt * μ * (dvx_dz + dvz_dx)
                 let sigma_xz_new =
                     self.wavefield_current.sigma_xz[[i, k]] + dt * mu * (dvx_dz + dvz_dx);
                 self.wavefield_current.sigma_xz[[i, k]] = sigma_xz_new;
@@ -298,8 +279,6 @@ impl Simulation {
                     - self.wavefield_current.sigma_xz[[i, k - 1]])
                     / dz;
 
-                // Update velocity
-                // vx_new = vx_old + dt * (1/ρ) * (dsigma_xx_dx + dsigma_xz_dz)
                 let vx_new = self.wavefield_current.vx[[i, k]]
                     + dt * (1.0 / rho) * (dsigma_xx_dx + dsigma_xz_dz);
                 self.wavefield_current.vx[[i, k]] = vx_new;
@@ -328,8 +307,6 @@ impl Simulation {
                     - self.wavefield_current.sigma_zz[[i, k]])
                     / dz;
 
-                // Update velocity
-                // vz_new = vz_old + dt * (1/ρ) * (dsigma_xz_dx + dsigma_zz_dz)
                 let vz_new = self.wavefield_current.vz[[i, k]]
                     + dt * (1.0 / rho) * (dsigma_xz_dx + dsigma_zz_dz);
                 self.wavefield_current.vz[[i, k]] = vz_new;
@@ -376,11 +353,10 @@ impl Simulation {
         let nx = self.grid.nx;
         let nz = self.grid.nz;
 
-        // Rigid (Dirichlet) boundaries: vx=vz=0 at all edges.
-        // Note: this is a clamped-wall BC, not a free surface. It reflects P-waves
-        // with wrong amplitude ratios, inverts S-wave polarity relative to a true
-        // free surface, and does not generate Rayleigh waves. Absorbing BCs (e.g.
-        // Clayton–Engquist or PML) would suppress artificial edge reflections.
+        // Sets vx=vz=0 at every edge, but only i=0 and k=0 behave as rigid walls.
+        // At i=nx-1 and k=nz-1 the normal stresses are never updated and stay at
+        // zero, so those edges reflect with the opposite sign. None of the edges
+        // is a true free surface, so there are no Rayleigh waves.
 
         // Left and right boundaries
         for k in 0..nz {
@@ -400,7 +376,6 @@ impl Simulation {
     }
 
     pub fn run(&mut self) {
-        // Main simulation loop
         println!("Starting simulation...");
         println!("Grid: {}x{}", self.grid.nx, self.grid.nz);
         println!("Time step: {:.6} s", self.params.dt);
@@ -410,7 +385,7 @@ impl Simulation {
         while !self.is_finished() {
             self.step();
 
-            // Print progress every 5%
+            // Print progress report_period times over the run
             if self.current_timestep % (self.params.nt / self.params.report_period) == 0 {
                 println!("Step {}/{}", self.current_timestep, self.params.nt);
             }
@@ -489,16 +464,8 @@ impl Simulation {
     }
 
     /// Compute total elastic potential energy in the domain.
-    /// Uses the stress-based formula for isotropic elastic media:
-    ///   PE = Σ [ σ_xx² / (2*(λ+2μ)) + σ_zz² / (2*(λ+2μ))
-    ///          - λ*σ_xx*σ_zz / ((λ+2μ)*2μ)... ]
-    ///
-    /// Simplified via the compliance tensor inverse:
-    ///   e_ij = S_ijkl σ_kl  and  PE = 0.5 σ:e = 0.5 σ:S:σ
-    ///
-    /// For 2D plane-strain isotropic:
-    ///   PE = Σ [ (σ_xx² + σ_zz² - 2ν σ_xx σ_zz) / (2ρ vp²) + σ_xz² / (2μ) ] * dV
-    /// where ρvp² = λ+2μ and ν_eff = λ/(λ+2μ).
+    /// Written in terms of stress using the compliance tensor S:
+    ///   PE = Σ 0.5 σ:S:σ dV
     pub fn compute_potential_energy(&self) -> f64 {
         let dx = self.grid.dx;
         let dz = self.grid.dz;
@@ -562,18 +529,15 @@ impl Simulation {
         println!("Total time: {:.3} s", self.params.total_time());
         println!("Visualising '{}' every {} steps", field, visualise_interval);
         let output_directory = vec!["output".to_string(), iteration.to_string()].join("/");
-        // Create visualiser
         let visualiser =
             WavefieldVisualiser::new(&output_directory, 1200, 1000, self.grid.dx, self.grid.dz);
 
-        // Save initial state
         self.visualise_field(&visualiser, field);
         self.report_energy();
 
         while !self.is_finished() {
             self.step();
 
-            // Visualise
             if self.current_timestep % visualise_interval == 0 {
                 self.visualise_field(&visualiser, field);
             }
@@ -629,7 +593,6 @@ impl Simulation {
 
         let output_directory = format!("output/{}", iteration);
 
-        // Create visualiser
         let visualiser =
             WavefieldVisualiser::new(&output_directory, 1200, 1000, self.grid.dx, self.grid.dz);
 
@@ -688,8 +651,7 @@ impl Simulation {
         let nx = self.grid.nx;
         let nz = self.grid.nz;
 
-        // For each row, process in parallel
-        // This gives us good parallelization while maintaining safe access
+        // Compute the updates in parallel, then write them back serially
 
         // Process normal stresses
         let indices: Vec<(usize, usize)> = (1..nx - 1)

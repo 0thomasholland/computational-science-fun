@@ -1,6 +1,5 @@
 # Minimal configuration for seismic-wave-modeller
-# This shows only required parameters; optional ones use sensible defaults
-# Use this as a starting point for quick simulations
+# Required parameters only; the rest use their defaults
 
 [grid]
 nx = 300

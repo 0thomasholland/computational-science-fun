@@ -4,13 +4,13 @@ nz = 1000
 dx = 10.0
 dz = 10.0
 
-# Background medium (top half: z = 0–499)
+# Background medium (z = 0–499; the lower half of the plots, which draw z upwards)
 [materials]
 vp  = 3000.0
 vs  = 1732.0
 rho = 2700.0
 
-# Bottom half: faster medium (z = 500–999)
+# Faster medium (z = 500–999; the upper half of the plots)
 [[regions]]
 x_start = 0
 x_end   = 999
@@ -25,7 +25,7 @@ total_time  = 2.0
 cfl_safety  = 0.5
 report_period = 100
 
-# Source 1: top medium, left side
+# Source 1: slower medium, left side
 [[sources]]
 x         = 125
 z         = 250
@@ -33,7 +33,7 @@ amplitude = 25.0
 frequency = 20.0
 trigger_time = 0.0
 
-# Source 2: bottom medium, right side (faster medium)
+# Source 2: faster medium, right side
 [[sources]]
 x         = 875
 z         = 700

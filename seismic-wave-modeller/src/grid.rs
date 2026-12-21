@@ -7,7 +7,6 @@ pub struct Grid {
 
 impl Grid {
     pub fn new(nx: usize, nz: usize, dx: f64, dz: f64) -> Self {
-        // Constructor
         Grid { nx, nz, dx, dz }
     }
     pub fn x_coord(&self, i: usize) -> f64 {

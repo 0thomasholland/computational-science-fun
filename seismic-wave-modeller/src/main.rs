@@ -1,4 +1,3 @@
-// TESTS //
 mod config;
 mod grid;
 mod materials;
@@ -32,12 +31,10 @@ struct Cli {
 }
 
 fn run_simulation(config: Config, verbose: bool) -> Result<()> {
-    // Print configuration summary if verbose
     if verbose {
         config.print_summary();
     }
 
-    // Get simulation parameters
     let nx = config.grid.nx;
     let nz = config.grid.nz;
     let dx = config.grid.dx;
@@ -46,7 +43,6 @@ fn run_simulation(config: Config, verbose: bool) -> Result<()> {
     let total_time = config.simulation.total_time;
     let nt = config.simulation.compute_nt(dt);
 
-    // Build grid
     let grid = Grid::new(nx, nz, dx, dz);
 
     // Build material arrays: start with background, then paint regions in order
@@ -64,7 +60,6 @@ fn run_simulation(config: Config, verbose: bool) -> Result<()> {
     }
     let materials = MaterialProperties::new(vp, vs, rho);
 
-    // Build sources from configuration
     let sources: Vec<Source> = config
         .sources
         .into_iter()
@@ -77,7 +72,6 @@ fn run_simulation(config: Config, verbose: bool) -> Result<()> {
         })
         .collect();
 
-    // Build simulation parameters
     let sim_params = SimulationParams {
         dt,
         nt,
@@ -90,16 +84,14 @@ fn run_simulation(config: Config, verbose: bool) -> Result<()> {
     let vp_max = config.regions.iter().map(|r| r.vp).fold(config.materials.vp, f64::max);
     sim_params.check_cfl(dx, dz, vp_max);
 
-    // Print summary
     println!("Running simulation with dt = {} seconds", dt);
     println!("Simulation length: {} seconds", total_time);
     println!("Total steps: {}", nt);
     println!("Visualization time: {} seconds", config.visualization.video_length);
 
-    // Initialize simulation
     let mut sim = Simulation::new(grid, materials, sim_params);
 
-    // Calculate visualization step rate
+    // Steps between saved frames
     let step_rate = (((nt as f64) / (config.visualization.video_length * config.visualization.fps)) as f64)
         .round() as usize;
     let step_rate = step_rate.max(1); // Ensure at least 1 step per frame
@@ -108,7 +100,6 @@ fn run_simulation(config: Config, verbose: bool) -> Result<()> {
         println!("Visualization step rate: {} steps per frame", step_rate);
     }
 
-    // Run simulation with visualization
     sim.run_with_visualisation(step_rate, &config.visualization.field, config.visualization.iteration);
 
     Ok(())
@@ -117,7 +108,6 @@ fn run_simulation(config: Config, verbose: bool) -> Result<()> {
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
-    // Load configuration from file
     let config = Config::from_file(&cli.config)?;
 
     // Override iteration if provided via CLI
@@ -126,7 +116,6 @@ fn main() -> Result<()> {
         config.visualization.iteration = iteration;
     }
 
-    // Run simulation
     run_simulation(config, cli.verbose)?;
 
     Ok(())

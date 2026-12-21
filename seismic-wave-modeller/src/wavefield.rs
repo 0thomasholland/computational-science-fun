@@ -1,7 +1,6 @@
 use ndarray::Array2;
 
 pub struct Wavefield {
-    // Five components
     pub vx: Array2<f64>,
     pub vz: Array2<f64>,
     pub sigma_xx: Array2<f64>,
@@ -11,8 +10,6 @@ pub struct Wavefield {
 
 impl Wavefield {
     pub fn new(nx: usize, nz: usize) -> Self {
-        // Create all 5 arrays as zeros
-        // Use Array2::zeros((nx, nz))
         Wavefield {
             vx: Array2::zeros((nx, nz)),
             vz: Array2::zeros((nx, nz)),
@@ -23,8 +20,6 @@ impl Wavefield {
     }
 
     pub fn zero(&mut self) {
-        // Set all arrays back to zero
-        // Use .fill(0.0) method on each array
         self.vx.fill(0.0);
         self.vz.fill(0.0);
         self.sigma_xx.fill(0.0);
@@ -36,7 +31,7 @@ impl Wavefield {
         let (nx, nz) = self.vx.dim();
         let mut div = Array2::<f64>::zeros((nx, nz));
 
-        // Implement with centered differences
+        // Centred differences
         for i in 1..nx - 1 {
             for k in 1..nz - 1 {
                 let dvx_dx = (self.vx[[i + 1, k]] - self.vx[[i - 1, k]]) / (2.0 * dx);
@@ -83,11 +78,7 @@ impl Wavefield {
         let (nx, nz) = self.vx.dim();
         let mut curl = Array2::<f64>::zeros((nx, nz));
 
-        // For i in 1..nx-1 and k in 1..nz-1:
-        //   dvx_dz = (vx[[i, k+1]] - vx[[i, k-1]]) / (2.0 * dz)
-        //   dvz_dx = (vz[[i+1, k]] - vz[[i-1, k]]) / (2.0 * dx)
-        //   curl[[i, k]] = dvz_dx - dvx_dz   (y-component of ∇×v in 2D)
-
+        // dvz/dx - dvx/dz, the out-of-plane component of ∇×v
         for i in 1..nx - 1 {
             for k in 1..nz - 1 {
                 let dvx_dz = (self.vx[[i, k + 1]] - self.vx[[i, k - 1]]) / (2.0 * dz);
@@ -125,12 +116,8 @@ impl Wavefield {
     }
 
     pub fn compute_velocity_magnitude(&self) -> Array2<f64> {
-        // |v| = sqrt(vx² + vz²)
-        // Useful for visualization
-
         let (nx, nz) = self.vx.dim();
         let mut mag = Array2::<f64>::zeros((nx, nz));
-        // For each point: mag[i][k] = sqrt(vx[i][k]² + vz[i][k]²)
         for i in 0..nx {
             for k in 0..nz {
                 mag[[i, k]] = (self.vx[[i, k]].powi(2) + self.vz[[i, k]].powi(2)).sqrt();

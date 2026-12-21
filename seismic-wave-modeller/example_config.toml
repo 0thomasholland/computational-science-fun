@@ -1,11 +1,11 @@
 # Example configuration for seismic-wave-modeller
-# This demonstrates all available parameters with comprehensive comments
+# Every option except [[regions]], which is in two_layer_config.toml
 
 [grid]
 # Grid dimensions (number of grid points)
 nx = 500
 nz = 500
-# Grid spacing (meters) — 10 m gives ~15 grid points per wavelength at 20 Hz / 3000 m/s
+# Grid spacing (metres): 10 m gives ~15 grid points per wavelength at 20 Hz / 3000 m/s
 dx = 10.0
 dz = 10.0
 
@@ -27,7 +27,7 @@ rho = 2700.0
 # Ricker peak at t0=1.2/f=0.06 s; wave crosses 5 km domain in ~1.7 s
 total_time = 2.0
 
-# Progress reporting frequency (print status every N steps)
+# Not used yet: progress is always printed every 100 steps
 report_period = 100
 
 # CFL safety factor (must be in range 0 < cfl_safety <= 1)
@@ -40,7 +40,7 @@ cfl_safety = 0.5
 # Grid position of source (grid points)
 x = 125
 z = 250
-# Source amplitude (energy strength)
+# Source amplitude (peak rate of stress added to sigma_xx and sigma_zz)
 amplitude = 25.0
 # Source frequency (Hz) - controls Ricker wavelet frequency; wavelength = vp/f = 150 m
 frequency = 20.0
@@ -81,6 +81,6 @@ field = "vmag"
 # Use with --iteration CLI flag to override
 iteration = 9
 
-# Output image dimensions (pixels)
+# Not used yet: frames are always 1200x1000
 image_width = 1200
 image_height = 1000
