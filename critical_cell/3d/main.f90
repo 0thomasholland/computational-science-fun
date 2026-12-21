@@ -28,7 +28,6 @@ program critical_cellular_automaton
     print *, 'Initialization type: ', trim(init_type)
     print *, 'Max iterations: ', max_iterations
 
-    ! Write initial state
     call write_initial_state(grid, output_unit)
 
     do iteration = 1, max_iterations

@@ -85,7 +85,6 @@ def create_visualization(
     vmax = max(int(g.max()) for g in grid_states)
 
     def update(frame):
-        """Update function for animation."""
         ax.clear()
 
         grid = grid_states[frame]
@@ -94,9 +93,6 @@ def create_visualization(
         if len(i_coords) > 0:
             values = grid[i_coords, j_coords, k_coords]
             normalized = np.log1p(values) / np.log1p(vmax)
-            # normalized = (normalized - np.min(normalized)) / (
-            #     np.max(normalized) - np.min(normalized)
-            # )
             normalized = normalized**2
             sizes = 50 + normalized * 400
             colors_rgb = plt.cm.hot(normalized)
@@ -141,14 +137,13 @@ def create_visualization(
         repeat=True,
     )
 
-    # Save as MP4
     print(f"Saving animation to '{output_file}'...")
     try:
         from matplotlib.animation import FFMpegWriter
 
         writer = FFMpegWriter(fps=fps, bitrate=1800)
         anim.save(output_file, writer=writer, dpi=100)
-        print(f"✓ Animation saved successfully to '{output_file}'")
+        print(f"Animation saved to '{output_file}'")
     except Exception as e:
         print(f"Error saving animation: {e}")
         print("Make sure you have ffmpeg installed:")
@@ -169,7 +164,7 @@ def main():
         "--input",
         "-i",
         default="output.csv",
-        help="Input txt file from Fortran simulation (default: output.csv)",
+        help="Input CSV file from Fortran simulation (default: output.csv)",
     )
     parser.add_argument(
         "--output",

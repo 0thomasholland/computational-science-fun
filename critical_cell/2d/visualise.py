@@ -22,7 +22,7 @@ matplotlib.use("Agg")
 
 
 def parse_output_file(filename, grid_size=(20, 20)):
-    """Parse output file efficiently using NumPy."""
+    """Read the initial state and diffs, and rebuild every frame."""
     nx, ny = grid_size
 
     # First pass: count frames
@@ -72,7 +72,7 @@ def parse_output_file(filename, grid_size=(20, 20)):
 def create_visualization(
     grid_states, output_file="animation.mp4", fps=30, grid_size=(40, 40)
 ):
-    """Render frames directly to ffmpeg pipe — bypasses FuncAnimation overhead."""
+    """Pipe frames straight to ffmpeg, which is faster than FuncAnimation."""
     dpi = 100
     fig_w, fig_h = 8, 8
     px_w, px_h = int(fig_w * dpi), int(fig_h * dpi)
@@ -144,7 +144,7 @@ def create_visualization(
         sys.exit(1)
 
     plt.close(fig)
-    print(f"✓ Animation saved successfully to '{output_file}'")
+    print(f"Animation saved to '{output_file}'")
 
 
 def main():

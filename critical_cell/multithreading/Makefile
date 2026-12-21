@@ -1,5 +1,4 @@
 FC = gfortran
-# NOTE: reduction(.or.:var) requires OpenMP 4.5+ (gfortran 6+)
 FFLAGS = -Wall -Wextra -O2 -pedantic -fopenmp
 THREADS ?= 1
 

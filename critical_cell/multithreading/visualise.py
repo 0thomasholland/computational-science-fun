@@ -82,7 +82,6 @@ def create_visualization(
     cbar = plt.colorbar(im, ax=ax, label="Grain Count")
 
     def update(frame):
-        """Update function for animation."""
         grid = grid_states[frame]
 
         im.set_data(grid)
@@ -117,7 +116,7 @@ def create_visualization(
             fps=fps, bitrate=2000, extra_args=["-preset", "ultrafast"]
         )
         anim.save(output_file, writer=writer, dpi=100)
-        print(f"✓ Animation saved successfully to '{output_file}'")
+        print(f"Animation saved to '{output_file}'")
     except Exception as e:
         print(f"Error saving animation: {e}")
         print("Make sure you have ffmpeg installed:")
@@ -138,7 +137,7 @@ def main():
         "--input",
         "-i",
         default="output.csv",
-        help="Input txt file from Fortran simulation (default: output.csv)",
+        help="Input CSV file from Fortran simulation (default: output.csv)",
     )
     parser.add_argument(
         "--output",

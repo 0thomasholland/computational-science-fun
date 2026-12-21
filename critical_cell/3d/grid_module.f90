@@ -125,9 +125,6 @@ contains
         type(grid_type), intent(inout) :: grid
         integer, intent(in) :: x, y, z
 
-        ! TODO: Add 1 grain to the cell at position (x, y, z)
-        ! Include bounds checking to ensure x, y, z are within grid
-
         if (x < 1 .or. x > grid%nx .or. &
             y < 1 .or. y > grid%ny .or. &
             z < 1 .or. z > grid%nz) then
