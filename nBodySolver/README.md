@@ -1,28 +1,48 @@
-# N-Body Gravitational Solver
+# N-Body Gravity
 
-A Julia package for simulating N-body gravitational systems — early-stage work in progress.
+A small Julia library that moves point masses under each other's gravity in 3D. The solver works; there is no example simulation or plotting yet.
 
-## What it does (planned)
+## Method
 
-- Simulate N point masses interacting under Newtonian gravity in 3D.
-- Track positions, velocities, and masses over time.
-- Target use case: planetary systems, star clusters, and other gravitational N-body problems.
+- `compute_forces` adds up the Newtonian attraction between every pair of bodies, in SI units.
+- `step!` advances the system with a kick-drift-kick leapfrog, which is second order. On a circular two-body orbit, halving the time step cuts the position error after one period by about four times.
+- `total_energy` returns kinetic plus potential energy, to check how well a run conserves it.
 
-## Current state
+Forces are not softened, so bodies that pass very close to each other need a very small time step.
 
-The core data structure is defined (`State`: positions, velocities, masses, time). Integration and force-calculation routines are not yet implemented.
+## Example
 
-## Structure
+Two bodies of 10³⁰ kg on a circular orbit:
 
+```julia
+using nBodySolver, StaticArrays
+
+m, r = 1e30, 1.5e11                            # kg, m
+v = sqrt(nBodySolver.G * m / 2r)               # circular orbit speed
+
+bodies = State(
+    [SVector(-r/2, 0.0, 0.0), SVector(r/2, 0.0, 0.0)],
+    [SVector(0.0, -v, 0.0), SVector(0.0, v, 0.0)],
+    [m, m],
+)
+sim = SimState(bodies, 0.0)
+
+for _ in 1:10_000
+    step!(sim, 1e4)                            # seconds
+end
 ```
-src/nBodySolver.jl   — module with State struct (positions 3×N, velocities 3×N, masses N)
-Project.toml         — Julia project manifest
-```
 
-## Running
+Start Julia with `julia --project` and run `] instantiate` the first time.
+
+## Tests
 
 ```bash
-julia --project
+julia --project -e 'using Pkg; Pkg.test()'
 ```
 
-Requires Julia 1.x. No external dependencies beyond the standard library yet.
+One of the three tests fails. It drops two bodies from rest and checks that energy is conserved, but they collide after about 5.6 × 10⁶ s and the test runs on to 10⁹ s. The circular orbit tests pass.
+
+## Next
+
+- [ ] Stop the free-fall test before the collision
+- [ ] Add an example with a plot of the orbits and the energy
