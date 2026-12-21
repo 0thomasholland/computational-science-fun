@@ -1,4 +1,4 @@
-# Sandpile Model
+# Sandpile model
 
 A Fortran version of the [Bak–Tang–Wiesenfeld sandpile](https://en.wikipedia.org/wiki/Abelian_sandpile_model). Grains are dropped one at a time onto a grid. A cell that gets too full topples onto its neighbours, which can topple in turn and start an avalanche.
 

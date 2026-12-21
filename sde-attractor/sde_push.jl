@@ -1,4 +1,4 @@
-# sde_push.jl — Fokker-Planck PDE solver (forward push of probability density).
+# sde_push.jl: Fokker-Planck PDE solver (forward push of probability density).
 # Uses the same SDEParams and potential as run.jl.
 
 using Pkg;

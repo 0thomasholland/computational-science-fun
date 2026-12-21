@@ -1,4 +1,4 @@
-# system.jl — SDE definition in Cartesian coordinates, parameter struct, and callbacks.
+# system.jl: SDE definition in Cartesian coordinates, parameter struct, and callbacks.
 
 using DifferentialEquations
 

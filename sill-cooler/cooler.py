@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 import tqdm
 
 # Geological constants
-d = 1000.0  # Depth from surface to sill [meters]
+d = 1000.0  # Depth from surface to sill [metres]
 rho = 2700.0  # Density of country rock [kg/m^3]
 cp = 1000.0  # Constant specific heat capacity [J/(kg K)]
 k = 2.5  # Thermal conductivity [W/(m K)]
@@ -18,8 +18,8 @@ tau = 5000.0 * years  # Timescale of magma recharge [seconds]
 
 # Spatial grid (z = 0 is the sill, z = d is the Earth's surface)
 N = 100  # Number of spatial nodes
-dz = d / (N - 1)  # Distance between nodes [meters]
-z = np.linspace(0, d, N)  # Height above the sill [meters]
+dz = d / (N - 1)  # Distance between nodes [metres]
+z = np.linspace(0, d, N)  # Height above the sill [metres]
 
 # Temporal grid (Ensuring numerical stability)
 # For FTCS, dt must be <= dz^2 / (2 * kappa)

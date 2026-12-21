@@ -1,4 +1,4 @@
-# Seismic Wave Modeller
+# Seismic wave modeller
 
 A 2D elastic wave simulator written in Rust. It solves the velocity–stress equations with finite differences on a staggered grid (the Virieux scheme) and saves the wavefield as frames for a video.
 
@@ -86,7 +86,9 @@ rho = 3000.0      # density (kg/m³)
 
 If `dt` is left out, it is set from the stability limit:
 
-$$\Delta t = \texttt{cfl\_safety} \times \frac{\min(\Delta x, \Delta z)}{v_{p,\max}\sqrt{2}}$$
+```
+dt = cfl_safety * min(dx, dz) / (vp_max * √2)
+```
 
 As a rule of thumb, use at least 10 grid points for the shortest wavelength, which belongs to the S-waves. At 20 Hz and 1732 m/s that is 87 m, so the spacing should be 8.7 m or less. The example files use 10 m, slightly coarser than this.
 

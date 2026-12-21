@@ -1,4 +1,4 @@
-# vector_field.jl — phase-plane vector field visualisation
+# vector_field.jl: phase-plane vector field visualisation
 # Run with: julia --project vector_field.jl
 
 using Pkg; Pkg.activate(@__DIR__)

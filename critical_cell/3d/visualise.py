@@ -48,7 +48,7 @@ def parse_output_file(filename, grid_size=(20, 20, 20)):
                     except ValueError:
                         pending_iteration = None
                 else:
-                    # Parse data: i,j,k,value — apply to current_grid
+                    # Parse data: i,j,k,value, then apply to current_grid
                     try:
                         parts = line.split(",")
                         if len(parts) >= 4:

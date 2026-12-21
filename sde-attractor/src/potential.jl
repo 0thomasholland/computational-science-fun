@@ -1,4 +1,4 @@
-# potential.jl — 2D Cartesian potential V(x,y) and related diagnostics.
+# potential.jl: 2D Cartesian potential V(x,y) and related diagnostics.
 # No dependencies on other project files.
 
 """

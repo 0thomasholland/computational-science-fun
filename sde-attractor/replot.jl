@@ -1,4 +1,4 @@
-# replot.jl — Regenerate the figure for a saved run.
+# replot.jl: Regenerate the figure for a saved run.
 #
 # Usage (from Julia REPL or terminal):
 #   julia --project replot.jl 3        # replot run_003

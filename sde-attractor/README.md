@@ -1,4 +1,4 @@
-# Two Limit Cycles with Noise
+# Two limit cycles with noise
 
 A 2D system with two circular limit cycles. Without noise, it settles onto one circle and goes round it for ever. With noise, it sometimes gets pushed over the barrier onto the other one.
 
@@ -101,4 +101,4 @@ Runs 1–6 use concentric circles. Run 7 switches to signed distances, run 8 mov
 - **The printed Kramers estimate is too small.** The code uses $\exp(\Delta V/\sigma^2)$, without the factor of 2 or the constant $C$. It prints 1.56 for the default settings, while simulations gave a mean of about 20.
 - **The density is too spread out.** Upwind advection smears it, which makes the rings about a third too wide on this grid.
 - **`mass_partition.png` draws cycle 1 in white on a white background.**
-- **Video export can fail on Apple silicon.** The bundled ffmpeg was killed by macOS on the machine I use. The frames are still saved.
+- **Video export can fail on Apple silicon.** In one test, macOS killed the bundled ffmpeg. The frames are still saved.

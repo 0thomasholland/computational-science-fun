@@ -1,4 +1,4 @@
-# N-Body Gravity
+# N-body gravity
 
 A small Julia library that moves point masses under each other's gravity in 3D. The solver works; there is no example simulation or plotting yet.
 

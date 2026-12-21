@@ -1,8 +1,8 @@
 pub struct Grid {
     pub nx: usize, // Number of points in x direction
     pub nz: usize, // Number of points in z direction
-    pub dx: f64,   // Grid spacing in x (meters)
-    pub dz: f64,   // Grid spacing in z (meters)
+    pub dx: f64,   // Grid spacing in x (metres)
+    pub dz: f64,   // Grid spacing in z (metres)
 }
 
 impl Grid {

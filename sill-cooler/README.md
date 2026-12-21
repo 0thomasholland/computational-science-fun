@@ -1,4 +1,4 @@
-# Sill Cooling
+# Sill cooling
 
 A 1D model of heat conducting from a sill up through 1 km of rock to the surface. The problem comes from the O21 past paper; I solved it numerically in Python.
 

@@ -1,4 +1,4 @@
-# plots.jl — Phase portrait and time-series visualisation.
+# plots.jl: Phase portrait and time-series visualisation.
 # Operates only on arrays; no imports from system.jl or potential.jl.
 
 using CairoMakie
