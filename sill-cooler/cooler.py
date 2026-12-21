@@ -19,7 +19,7 @@ tau = 5000.0 * years  # Timescale of magma recharge [seconds]
 # Spatial grid (z = 0 is the sill, z = d is the Earth's surface)
 N = 100  # Number of spatial nodes
 dz = d / (N - 1)  # Distance between nodes [meters]
-z = np.linspace(0, d, N)  # Array of depths
+z = np.linspace(0, d, N)  # Height above the sill [meters]
 
 # Temporal grid (Ensuring numerical stability)
 # For FTCS, dt must be <= dz^2 / (2 * kappa)
@@ -39,16 +39,15 @@ T = np.full((time_steps, N), Ts)
 for n in tqdm.trange(0, time_steps - 1):
     current_time = n * dt
 
-    # Step A: Update the interior rock nodes (Explicit FTCS scheme)
-    # This vectorizes the loop for speed: T[n, 1 to N-1]
+    # Interior nodes (explicit FTCS)
     T[n + 1, 1:-1] = T[n, 1:-1] + (kappa * dt / dz**2) * (
         T[n, 2:] - 2 * T[n, 1:-1] + T[n, :-2]
     )
 
-    # Step B: Enforce Bottom Boundary (z = 0, the magmatic sill)
+    # Sill (z = 0)
     T[n + 1, 0] = sill_temperature(current_time)
 
-    # Step C: Enforce Top Boundary (z = d, Earth's surface)
+    # Surface (z = d)
     T[n + 1, -1] = Ts
 
 
@@ -56,21 +55,14 @@ print("Plotting")
 
 fig, ax = plt.subplots(figsize=(10, 6))
 
-# --- Hovmöller Diagram (Heatmap) ---
-# Display the massive 2D array as a color map
-# extent maps the pixel coordinates to our real physical units (meters and years)
-
-
 extent = [0, total_time / years, 0, d]
 im = ax.imshow(T.T, aspect="auto", cmap="inferno", extent=extent, origin="lower")
 
-# Formatting
-ax.set_title("Heatmap of Thermal Diffusion over Time")
-ax.set_xlabel("Time (Years)")
-ax.set_ylabel("Depth, z (meters)")
+ax.set_title("Temperature between the sill and the surface")
+ax.set_xlabel("Time (years)")
+ax.set_ylabel("Height above sill (m)")
 
-# Add the color scale to the side
-fig.colorbar(im, ax=ax, label="Temperature (°Celsius)")
+fig.colorbar(im, ax=ax, label="Temperature (°C)")
 
 
 plt.tight_layout()

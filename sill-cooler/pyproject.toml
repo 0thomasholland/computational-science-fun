@@ -1,7 +1,7 @@
 [project]
 name = "sill-cooler"
 version = "0.1.0"
-description = "Add your description here"
+description = "1D heat conduction between a cooling sill and the surface"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
