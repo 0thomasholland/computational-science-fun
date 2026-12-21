@@ -1,156 +1,104 @@
-# Dual Limit Cycle SDE
+# Two Limit Cycles with Noise
 
-A Julia simulation of a 2D stochastic dynamical system with two stable limit cycles at
-arbitrary positions and radii. Noise drives rare (Kramers-type) transitions between them.
+A 2D system with two circular limit cycles. Without noise, it settles onto one circle and goes round it for ever. With noise, it sometimes gets pushed over the barrier onto the other one.
 
-Two solvers are included:
-- **SDE integrator** — Itô trajectory simulation with transition detection
-- **Fokker-Planck solver** — evolves the probability density ρ(x,y,t) forward in time on a grid
+I solve it in Julia in two ways: following one random trajectory at a time, and evolving the probability density of all of them.
 
-<p align="center">
-  <img src="https://media.githubusercontent.com/media/0thomasholland/computational-science-fun/refs/heads/main/sde-attractor/runs/run_013/figure.png" width="49%">
-  <img src="https://github.com/0thomasholland/computational-science-fun/blob/main/sde-attractor/density.gif?raw=true" width="49%">
-</p>
+<img src="density.gif" width="420" alt="Fokker–Planck density from t = 0 to 12">
 
----
+The probability density from the Fokker–Planck solver, from t = 0 to 12. It starts as a blob inside the lower cycle, spreads around it, and leaks across to the upper one.
 
-## Maths
+![A single trajectory from the SDE solver](https://media.githubusercontent.com/media/0thomasholland/computational-science-fun/refs/heads/main/sde-attractor/runs/run_013/figure.png)
+
+One trajectory over 200 time units, coloured by time. The long straight spikes away from the circles are probably numerical errors, not part of the physics (see [Known problems](#known-problems)).
+
+## Equations
 
 ### Potential
 
-Each limit cycle is a circle with centre $(c_x, c_y)$ and radius $R$. The signed
-distance from a point $(x, y)$ to cycle $i$ is
+Cycle $i$ is a circle with centre $(c_{x,i}, c_{y,i})$ and radius $R_i$. The signed distance to it is
 
 $$d_i = \sqrt{(x - c_{x,i})^2 + (y - c_{y,i})^2} - R_i$$
 
-which is zero on the circle, negative inside, and positive outside.
-
-The potential is a double-well in these distance coordinates:
+which is negative inside the circle and positive outside. The potential is
 
 $$V(x, y) = \lambda \, d_1^2 \, d_2^2$$
 
-where $\lambda$ is chosen so that $\max V = \text{barrier}$. The minima (both at
-$V = 0$) lie along the two circles; the saddle lies on the path between them.
+so $V = 0$ on both circles. The code picks $\lambda$ so that $V$ equals `barrier` at the saddle between them. The centres and radii can be set separately, and the barrier height sets how hard it is to cross. The scaling is only right for concentric circles or circles that sit side by side, not for ones that overlap or are nested off-centre.
 
-**Why the gradient approach rather than coupled linear equations?**
+### Motion
 
-- The cycles can be placed anywhere in the plane with independent centres and radii.
-  A gradient potential $V(d_1, d_2)$ encodes the geometry exactly without any
-  special-casing — the force always points toward the nearest cycle regardless of
-  orientation or separation distance.
-- The barrier height $\Delta V$ maps directly onto the Kramers escape rate
-  $\tau \sim e^{\Delta V / \sigma^2}$, giving a single physically meaningful
-  parameter to tune transition timescales. Coupled linear equations have no
-  equivalent transparent link between coefficients and first-passage times.
+The position $\mathbf{u} = (x, y)$ follows
 
-The gradient is computed analytically:
+$$d\mathbf{u} = \left(-\nabla V + f_\text{ang}\right) dt + \sigma \, d\mathbf{W}$$
 
-$$\nabla V = 2\lambda \bigl( d_1 d_2^2 \,\nabla d_1 + d_1^2 d_2 \,\nabla d_2 \bigr), \qquad \nabla d_i = \frac{(x,y) - (c_{x,i}, c_{y,i})}{\rho_i}$$
+The first term pulls towards the circles. The second drives rotation around both centres, weighted towards the nearer cycle:
 
-### SDE
+$$f_\text{ang} = \sum_{i} w_i \, \omega_i \begin{pmatrix} -(y - c_{y,i}) \\ x - c_{x,i} \end{pmatrix}, \qquad w_1 = \frac{d_2^2}{d_1^2 + d_2^2}, \quad w_2 = \frac{d_1^2}{d_1^2 + d_2^2}$$
 
-The system evolves as an Itô SDE in Cartesian coordinates:
+### Probability density
 
-$$d\mathbf{u} = f(\mathbf{u})\,dt + \sigma\,d\mathbf{W}$$
-
-The drift has two components:
-
-**Potential force** — pulls the trajectory onto the nearest cycle:
-
-$$f_\text{pot} = -\nabla V(x, y)$$
-
-**Angular force** — drives rotation around each cycle's centre. The contribution
-from each cycle is weighted by proximity so that cycle $i$ dominates when
-$d_i \approx 0$:
-
-$$w_i = \frac{d_j^2}{d_1^2 + d_2^2}, \qquad f_\text{ang} = w_1 \,\omega_1 \begin{pmatrix} -(y - c_{y,1}) \\ x - c_{x,1} \end{pmatrix} + w_2 \,\omega_2 \begin{pmatrix} -(y - c_{y,2}) \\ x - c_{x,2} \end{pmatrix}$$
-
-The diffusion is isotropic: $\sigma \mathbf{I}$.
-
-### Transition detection
-
-The equidistant surface $|d_1| = |d_2|$ separates the two basins of attraction.
-A `ContinuousCallback` fires when the trajectory crosses $d_1^2 - d_2^2 = 0$,
-logging the time and direction. For concentric cycles this reduces to the saddle
-radius $r_s = (R_1 + R_2)/2$.
-
-### Kramers estimate
-
-The mean first-passage time between cycles scales as
-
-$$\tau \approx \exp\!\left(\frac{\Delta V}{\sigma^2}\right)$$
-
-where $\Delta V = \text{barrier}$. Use this to set `tspan` before running.
-
-### Fokker-Planck equation
-
-The evolution of the probability density $\rho(x, y, t)$ under the same drift and
-diffusion satisfies
+The density $\rho(x, y, t)$ of the same system follows the Fokker–Planck equation, where $f$ is the whole drift term above:
 
 $$\frac{\partial \rho}{\partial t} = -\nabla \cdot (f \rho) + \frac{\sigma^2}{2} \nabla^2 \rho$$
 
-This is solved numerically on a fixed Cartesian grid using conservative donor-cell
-upwind advection and central-difference diffusion, time-stepped with explicit RK4.
-Density snapshots at user-specified times are rendered asynchronously as the solver
-advances.
+This is solved on a 120 × 220 grid with upwind advection, central differences for diffusion and RK4 in time.
 
----
+### Crossing times
 
-## Implementation
+For low noise and no rotation, Kramers' formula gives the mean time to cross the barrier as
 
-```
-src/
-  potential.jl      — V(x,y), ∇V, _compute_scale, find_extrema, barrier_height, kramers_estimate
-  system.jl         — SDEParams struct, drift!, diffusion!, make_problem, saddle_callback
-  io.jl             — save_run / load_run (JLD2), run numbering
-  plots.jl          — phase portrait, reaction coordinate, and x/y time series (CairoMakie)
-  DualLimitCycle.jl — top-level module
+$$\tau \approx C \exp\!\left(\frac{2 \Delta V}{\sigma^2}\right)$$
 
-run.jl              — SDE entry point; # %% blocks for interactive use in VS Code
-sde_push.jl         — Fokker-Planck PDE solver; snapshots saved to fp_runs/
-runs/               — SDE output: one numbered subdirectory per run
-fp_runs/            — FP output:  one numbered subdirectory per run
+where $C$ depends on the shape of the potential. With the default settings $2\Delta V/\sigma^2 \approx 0.9$, so the noise is not low and crossings are common.
+
+## Running
+
+Julia 1.13 is the version in the manifest. Install the packages once:
+
+```bash
+julia --project -e 'using Pkg; Pkg.instantiate()'
 ```
 
-### Parameters (`SDEParams`)
+| Command | What it does |
+|---------|--------------|
+| `julia --project run.jl` | Solves one trajectory and saves the data and figure in `runs/run_NNN/` |
+| `julia --project -t auto sde_push.jl` | Solves the Fokker–Planck equation and saves frames, `mass_partition.png` and `density.mp4` in `fp_runs/run_NNN/` |
+| `julia --project replot.jl 3` | Redraws the figure for run 3 |
+| `julia --project make_video.jl` | Rebuilds the video for the run named in the file |
+| `julia --project vector_field.jl` | Plots the drift as arrows |
+
+Parameters are set at the top of `run.jl` and `sde_push.jl`, and snapshot times in `t_ends`. The files have `# %%` markers, so `run.jl` can also be run block by block in VS Code. Trajectory data (`.jld2`) is not in the repository, so `replot.jl` only works on runs you have made yourself.
+
+### Parameters
 
 | Field | Meaning |
 |-------|---------|
-| `cx1, cy1, R1` | centre and radius of cycle 1 |
-| `cx2, cy2, R2` | centre and radius of cycle 2 |
-| `barrier` | height of the potential saddle (sets $\lambda$ automatically) |
-| `ω1, ω2` | angular velocities on each cycle |
-| `σ` | noise amplitude |
-| `tspan, u0, solver, dt` | integration settings |
+| `cx1, cy1, R1` | Centre and radius of cycle 1 |
+| `cx2, cy2, R2` | Centre and radius of cycle 2 |
+| `barrier` | Height of the potential at the saddle |
+| `ω1, ω2` | Angular velocity on each cycle, anticlockwise if positive |
+| `σ` | Noise amplitude |
+| `tspan, u0, solver, dt` | Time range, starting point, solver and first time step |
 
-`_scale` ($\lambda$) is computed automatically from the geometry and `barrier`.
+### Files
 
-### Running the SDE solver
+| File | Contents |
+|------|----------|
+| `src/potential.jl` | Potential, gradient and barrier |
+| `src/system.jl` | Parameters, drift, noise and crossing detection |
+| `src/plots.jl` | Trajectory figure |
+| `src/io.jl` | Saving and loading runs |
 
-```julia
-julia --project
-] instantiate        # first time only
+## Runs
 
-include("run.jl")    # or execute # %% blocks individually in VS Code
-```
+Runs 1–6 use concentric circles. Run 7 switches to signed distances, run 8 moves the circles apart, and runs 12 and 13 plot $d_1 - d_2$ to show which cycle the system is on.
 
-Output for each run is saved under `runs/run_NNN/`:
-- `data.jld2` — trajectory arrays (`x`, `y`, `d1`, `d2`), `jump_log`, parameters
-- `figure.png` — four-panel figure: phase portrait, reaction coordinate $d_1 - d_2$, $x(t)$, $y(t)$
+## Known problems
 
-### Running the Fokker-Planck solver
-
-```julia
-julia --project -t auto sde_push.jl
-```
-
-Edit `t_ends` in `sde_push.jl` to set snapshot times, e.g.:
-
-```julia
-t_ends = collect(range(0.01, 5.0, length=20))
-```
-
-Output for each run is saved under `fp_runs/run_NNN/` with one PNG per snapshot,
-named by time (`0.01.png`, `0.5.png`, etc.). Plot tasks are dispatched
-asynchronously so rendering overlaps with integration. The `-t auto` flag is
-required for both the parallel RK4 inner loop and the async plot tasks.
+- **Trajectory steps are too large.** `dt` only sets the first step. The adaptive solver then takes steps of about 10⁻³, and the path can jump far from the circles. Limiting the step to 10⁻⁴ removes the jumps. `run_013` needs to be run again with this fixed.
+- **Crossing directions are unreliable.** The code works out the direction from the drift instead of from which side the path crossed to, and gets about half wrong. Noise near the boundary also logs many crossings that are not full transitions.
+- **The printed Kramers estimate is too small.** The code uses $\exp(\Delta V/\sigma^2)$, without the factor of 2 or the constant $C$. It prints 1.56 for the default settings, while simulations gave a mean of about 20.
+- **The density is too spread out.** Upwind advection smears it, which makes the rings about a third too wide on this grid.
+- **`mass_partition.png` draws cycle 1 in white on a white background.**
+- **Video export can fail on Apple silicon.** The bundled ffmpeg was killed by macOS on the machine I use. The frames are still saved.

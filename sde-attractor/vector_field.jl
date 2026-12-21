@@ -11,7 +11,7 @@ p = SDEParams(
     barrier=1.0, ω1=1.0, ω2=1.0, σ=0.0,
 )
 
-# ── Grid ───────────────────────────────────────────────────────────────────────
+# Grid
 # Extent: largest circle centre + radius, with margin
 lim_x = max(abs(p.cx1) + p.R1, abs(p.cx2) + p.R2) * 1.6
 lim_y_lo = min(p.cy1 - p.R1, p.cy2 - p.R2) - 0.5
@@ -21,7 +21,7 @@ n  = 50
 xs = range(-lim_x, lim_x;   length=n)
 ys = range(lim_y_lo, lim_y_hi; length=n)
 
-# ── Evaluate drift on grid ─────────────────────────────────────────────────────
+# Evaluate drift on grid
 du   = zeros(2)
 segs = Point2f[]
 mags = Float64[]
@@ -54,8 +54,7 @@ end
 
 seg_colors = vec([c for c in log_mags/max_log for _ in 1:2])
 
-# ── Basin boundary contour (|d1| = |d2|, i.e. d1²-d2² = 0) ───────────────────
-# Z[i,j] must correspond to (xf[i], yf[j]) for Makie's contour!
+# Basin boundary contour (|d1| = |d2|, i.e. d1²-d2² = 0)
 nfine = 300
 xf = range(-lim_x, lim_x;     length=nfine)
 yf = range(lim_y_lo, lim_y_hi; length=nfine)
@@ -65,7 +64,7 @@ Z  = [ let ρ1 = sqrt((x - p.cx1)^2 + (y - p.cy1)^2),
        end
        for x in xf, y in yf ]   # (nfine × nfine): Z[i,j] = value at (xf[i], yf[j])
 
-# ── Figure ─────────────────────────────────────────────────────────────────────
+# Figure
 θ = range(0, 2π; length=400)
 
 fig = Figure(size=(600, 800))

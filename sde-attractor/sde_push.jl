@@ -8,16 +8,15 @@ using CairoMakie
 using FFMPEG_jll
 
 
-
-# t_ends = [0.01, 0.1, 0.5, 1.0, 1.5, 2.0, 2.5, 3.5, 5.0]
+# Snapshot times
 t_ends = collect(0.0:0.1:12.0)
 
 
-# ── Parameters (mirror run.jl) ────────────────────────────────────────────────
+# Parameters (mirror run.jl)
 
 p = SDEParams(
-    cx1=0.0, cy1=0.0, R1=4.0,   # inner cycle
-    cx2=0.0, cy2=10.0, R2=4.0,   # outer cycle
+    cx1=0.0, cy1=0.0, R1=4.0,   # cycle 1
+    cx2=0.0, cy2=10.0, R2=4.0,   # cycle 2
     barrier=1.0,
     ω1=1.0,
     ω2=1.0,
@@ -30,7 +29,7 @@ p = SDEParams(
 
 
 
-# ── Grid ──────────────────────────────────────────────────────────────────────
+# Grid
 
 Base.@kwdef struct FPGrid
     xmin::Float64 = -6.0
@@ -48,7 +47,7 @@ end
 
 g = FPGrid()
 
-# ── Drift evaluated on a 2D grid ──────────────────────────────────────────────
+# Drift evaluated on a 2D grid
 
 function build_grid(g::FPGrid, p::SDEParams)
     xs = range(g.xmin, g.xmax, length=g.nx)
@@ -74,7 +73,7 @@ function build_grid(g::FPGrid, p::SDEParams)
     return xs, ys, dx, dy, Fx, Fy
 end
 
-# ── Initial PDF ───────────────────────────────────────────────────────────────
+# Initial PDF
 
 function initial_pdf(xs, ys, g::FPGrid)
     ρ = zeros(g.nx, g.ny)
@@ -91,7 +90,7 @@ function initial_pdf(xs, ys, g::FPGrid)
     return ρ
 end
 
-# ── Fokker-Planck RHS ─────────────────────────────────────────────────────────
+# Fokker-Planck RHS
 
 function fp_rhs!(dρ, ρ, Fx, Fy, dx, dy, σ²_half, nx, ny)
     dρ .= 0.0
@@ -141,7 +140,7 @@ function rk4_step!(ρ, Fx, Fy, dx, dy, σ²_half, nx, ny, dt, k1, k2, k3, k4, ρ
     @. ρ += (dt / 6) * (k1 + 2k2 + 2k3 + k4)
 end
 
-# ── Solver ────────────────────────────────────────────────────────────────────
+# Solver
 
 """
     solve_fp(checkpoints, g, p; on_snapshot)
@@ -180,7 +179,7 @@ function solve_fp(checkpoints::AbstractVector{Float64}, g::FPGrid, p::SDEParams;
     end
 end
 
-# ── Plot ──────────────────────────────────────────────────────────────────────
+# Plot
 
 function plot_fp(xs, ys, ρ, g::FPGrid, p::SDEParams, t::Float64)
     fig = Figure(size=(650, 900))
@@ -210,11 +209,8 @@ function plot_fp(xs, ys, ρ, g::FPGrid, p::SDEParams, t::Float64)
     return fig
 end
 
-# ── I/O helpers ───────────────────────────────────────────────────────────────
+# I/O helpers
 
-"""
-Format a Float64 as a compact filename stem: 1.0 → "1.0", 0.01 → "0.01", etc.
-"""
 snapshot_name(t::Float64) = string(t)
 
 """
@@ -227,7 +223,7 @@ function fp_run_dir(base_dir::AbstractString)
     return dir
 end
 
-# ── Video ─────────────────────────────────────────────────────────────────────
+# Video
 
 function make_video(run_dir::AbstractString; fps::Int=10)
     pngs = filter(readdir(run_dir, join=true)) do f
@@ -253,7 +249,7 @@ function make_video(run_dir::AbstractString; fps::Int=10)
     return out_path
 end
 
-# ── Mass partition plot ────────────────────────────────────────────────────────
+# Mass partition plot
 
 function plot_mass_partition(ts, m1, m2, run_dir::AbstractString, p::SDEParams)
     y_divide = (p.cy1 + p.cy2) / 2
@@ -271,7 +267,7 @@ function plot_mass_partition(ts, m1, m2, run_dir::AbstractString, p::SDEParams)
     println("Mass partition plot saved → ", path)
 end
 
-# ── Run ───────────────────────────────────────────────────────────────────────
+# Run
 
 BASE_DIR = joinpath(@__DIR__, "fp_runs")
 run_directory = fp_run_dir(BASE_DIR)
@@ -308,8 +304,6 @@ solve_fp(sort(t_ends), g, p;
 # Block until all in-flight plot tasks have written their files
 foreach(wait, plot_tasks)
 
-# Mass partition plot
 plot_mass_partition(mass_times, mass1_arr, mass2_arr, run_directory, p)
 
-# Assemble video
 make_video(run_directory; fps=10)

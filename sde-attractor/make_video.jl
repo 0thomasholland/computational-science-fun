@@ -1,12 +1,12 @@
 using Pkg; Pkg.activate(@__DIR__)
 using FFMPEG_jll
 
-# ── Config ────────────────────────────────────────────────────────────────────
+# Config
 
-RUN = "run_002"          # ← change this
+RUN = "run_002"          # run to assemble
 FPS = 10
 
-# ── Run ───────────────────────────────────────────────────────────────────────
+# Run
 
 run_dir = joinpath(@__DIR__, "fp_runs", RUN)
 isdir(run_dir) || error("Directory not found: $run_dir")

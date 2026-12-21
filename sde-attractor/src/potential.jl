@@ -49,9 +49,8 @@ end
     _compute_scale(cx1, cy1, R1, cx2, cy2, R2, barrier) → Float64
 
 Numerically finds the peak of the unscaled potential d1²·d2² along the direct
-path between the two cycles, then returns `barrier / peak` so that max(V) = barrier.
-
-Called once during SDEParams construction — not on the hot path.
+path between the two cycles, then returns `barrier / peak` so that V = barrier at the saddle.
+Only right for concentric circles or circles that are side by side.
 """
 function _compute_scale(cx1, cy1, R1, cx2, cy2, R2, barrier)
     D = sqrt((cx2 - cx1)^2 + (cy2 - cy1)^2)
@@ -136,7 +135,8 @@ end
 """
     kramers_estimate(p)
 
-Rough Arrhenius estimate of mean first-passage time: τ ≈ exp(ΔV / σ²).
+Order-of-magnitude first-passage time, exp(ΔV / σ²), with no prefactor.
+The Kramers exponent for this noise is 2ΔV / σ², so this is an underestimate.
 """
 function kramers_estimate(p)
     return exp(barrier_height(p) / p.σ^2)

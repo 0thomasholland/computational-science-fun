@@ -6,8 +6,7 @@ using CairoMakie
 """
     plot_phase_portrait(ax, x, y, params; jump_log=nothing)
 
-Trajectory coloured by time. Overlays dashed circles for both limit cycles
-at their specified centres and radii.
+Trajectory, with both limit cycles as dashed circles.
 """
 function plot_phase_portrait(ax, x, y, params; jump_log=nothing)
     n = length(x)
@@ -83,11 +82,7 @@ end
 """
     make_figure(t, x, y, params, jump_log, outpath)
 
-Four-panel figure (2×2):
-  top-left:  phase portrait
-  top-right: reaction coordinate d1−d2
-  bot-left:  x(t)
-  bot-right: y(t)
+Phase portrait on the left; d1−d2, x(t) and y(t) stacked on the right.
 Saves to `outpath` and returns the Figure.
 """
 function make_figure(t, x, y, params, jump_log, outpath)
@@ -98,7 +93,6 @@ function make_figure(t, x, y, params, jump_log, outpath)
 
     fig = Figure(size=(1400, 900))
 
-    # Phase portrait spans all three right-side rows on the left column
     ax_phase = Axis(fig[1:3, 1])
     ax_react = Axis(fig[1, 2])
     ax_x     = Axis(fig[2, 2])
@@ -108,7 +102,6 @@ function make_figure(t, x, y, params, jump_log, outpath)
     plot_timeseries(ax_react, t, d1, d2, params; jump_log=jump_log)
     plot_xy_timeseries(ax_x, ax_y, t, x, y; jump_log=jump_log)
 
-    # Link the x-axes of all three right-column time series
     linkxaxes!(ax_react, ax_x, ax_y)
     hidexdecorations!(ax_react; grid=false)
 

@@ -1,4 +1,4 @@
-# run.jl — Entry point. Execute blocks sequentially in VS Code (# %% markers)
+# run.jl: SDE entry point. Execute blocks sequentially in VS Code (# %% markers)
 # or run the whole file with: julia --project run.jl
 
 # %% Imports
@@ -12,8 +12,8 @@ using StochasticDiffEq
 # For concentric cycles set cx1=cy1=cx2=cy2=0.
 # For offset cycles, move the centres independently.
 p = SDEParams(
-    cx1     = 0.0,   cy1 = 0.0,   R1 = 4.0,   # inner cycle
-    cx2     = 0.0,   cy2 = 10.0,   R2 = 4.0,   # outer cycle
+    cx1     = 0.0,   cy1 = 0.0,   R1 = 4.0,   # cycle 1
+    cx2     = 0.0,   cy2 = 10.0,   R2 = 4.0,   # cycle 2
     barrier = 1.0,
     ω1      = 1.0,
     ω2      = 1.0,

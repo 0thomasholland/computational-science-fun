@@ -16,7 +16,7 @@ struct SDEParams
     cx2::Float64          # cycle 2 centre x
     cy2::Float64          # cycle 2 centre y
     R2::Float64           # cycle 2 radius
-    barrier::Float64      # saddle height (max of V)
+    barrier::Float64      # V at the saddle
     ω1::Float64           # angular velocity on cycle 1
     ω2::Float64           # angular velocity on cycle 2
     σ::Float64            # noise amplitude
@@ -24,7 +24,7 @@ struct SDEParams
     u0::Vector{Float64}
     solver::Symbol
     dt::Float64
-    _scale::Float64       # auto-computed — do not set manually
+    _scale::Float64       # set by the constructor
 end
 
 """
@@ -49,8 +49,6 @@ function SDEParams(;
     scale = _compute_scale(cx1, cy1, R1, cx2, cy2, R2, barrier)
     return SDEParams(cx1, cy1, R1, cx2, cy2, R2, barrier, ω1, ω2, σ, tspan, u0, solver, dt, scale)
 end
-
-# ── Drift ──────────────────────────────────────────────────────────────────────
 
 """
     drift!(du, u, p, t)
@@ -89,8 +87,6 @@ function drift!(du, u, p, t)
     du[2] = -dVdy + ωy
 end
 
-# ── Diffusion ──────────────────────────────────────────────────────────────────
-
 """
     diffusion!(du, u, p, t)
 
@@ -101,8 +97,6 @@ function diffusion!(du, u, p, t)
     du[2] = p.σ
 end
 
-# ── Problem constructor ────────────────────────────────────────────────────────
-
 """
     make_problem(p)
 
@@ -112,21 +106,20 @@ function make_problem(p::SDEParams)
     return SDEProblem(drift!, diffusion!, p.u0, p.tspan, p)
 end
 
-# ── Saddle callback ────────────────────────────────────────────────────────────
-
 """
     saddle_callback(p)
 
 Return a `ContinuousCallback` that fires when the system crosses the equidistant
 surface between the two cycles: `d1² - d2² = 0` (i.e. |d1| = |d2|).
 
-This surface is negative when the system is closer to cycle 1 and positive when
-closer to cycle 2 — a natural generalisation of the saddle-radius condition for
-offset cycles.  For concentric cycles it reduces to exactly the saddle radius.
+The condition is negative when closer to cycle 1 and positive when closer to
+cycle 2. For concentric cycles the surface is the circle midway between them.
 
 Each crossing appends `(time, direction)` to the returned `jump_log`:
   +1 → cycle 1 → cycle 2
   -1 → cycle 2 → cycle 1
+The direction is inferred from the drift, not from the side crossed to, so with
+noise it is often wrong.
 """
 function saddle_callback(p::SDEParams)
     jump_log = NamedTuple{(:time, :direction), Tuple{Float64,Int}}[]
