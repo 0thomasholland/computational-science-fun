@@ -4,7 +4,7 @@ using StaticArrays
 
 @testset "nBodySolver" begin
 
-    @testset "Energy conservation (many steps)" begin
+    @testset "Free fall energy conservation" begin
         m = 1e30
         r = 1.5e11
         bodies = State(
@@ -15,8 +15,9 @@ using StaticArrays
         sim = SimState(bodies, 0.0)
         E0 = total_energy(sim.bodies)
 
-        dt = 1e5
-        nsteps = 10_000
+        # The bodies collide at about 5.6e6 s, so stop before then
+        dt = 1e4
+        nsteps = 400
         for _ in 1:nsteps
             step!(sim, dt)
         end

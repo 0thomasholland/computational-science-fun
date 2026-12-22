@@ -40,9 +40,8 @@ Start Julia with `julia --project` and run `] instantiate` the first time.
 julia --project -e 'using Pkg; Pkg.test()'
 ```
 
-One of the three tests fails. It drops two bodies from rest and checks that energy is conserved, but they collide after about 5.6 × 10⁶ s and the test runs on to 10⁹ s. The circular orbit tests pass.
+The tests check that energy is conserved for two bodies falling towards each other and for a circular orbit, and that the circular orbit keeps its radius.
 
 ## Next
 
-- [ ] Stop the free-fall test before the collision
 - [ ] Add an example with a plot of the orbits and the energy
