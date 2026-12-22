@@ -32,7 +32,7 @@ The sill is only a boundary condition. Its thickness, latent heat and own heat l
 
 The equation is solved with an explicit scheme, forward in time and centred in space (FTCS), on 100 points over 20,000 years. The scheme is stable for $\Delta t \le \Delta z^2 / 2\kappa$. The code uses $\Delta z^2 / 2.5\kappa$, about 1.4 years.
 
-Checked against a series solution for the same boundary conditions, the largest error is 0.16 °C at 1000 years and 0.01 °C at 10,000 years. The error falls by about four times when the grid spacing is halved, as expected for a second-order scheme.
+Checked against a series solution for the same boundary conditions, the largest error is 0.16 °C at 1000 years and 0.01 °C at 10,000 years. The error falls by about four times when the grid spacing is halved, as expected for a second-order scheme. `uv run checks/compare_series.py` repeats this comparison.
 
 ## Running
 
