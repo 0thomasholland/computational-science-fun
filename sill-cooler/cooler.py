@@ -34,18 +34,17 @@ def sill_temperature(t):
 
 
 T = np.full((time_steps, N), Ts)
+T[0, 0] = sill_temperature(0)
 
 
 for n in tqdm.trange(0, time_steps - 1):
-    current_time = n * dt
-
     # Interior nodes (explicit FTCS)
     T[n + 1, 1:-1] = T[n, 1:-1] + (kappa * dt / dz**2) * (
         T[n, 2:] - 2 * T[n, 1:-1] + T[n, :-2]
     )
 
     # Sill (z = 0)
-    T[n + 1, 0] = sill_temperature(current_time)
+    T[n + 1, 0] = sill_temperature((n + 1) * dt)
 
     # Surface (z = d)
     T[n + 1, -1] = Ts
