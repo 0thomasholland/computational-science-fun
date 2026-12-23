@@ -12,14 +12,15 @@ program critical_cellular_automaton
 
     integer :: nx, ny, nz
 
-    nx = 20
-    ny = 20
-    nz = 20
-    max_iterations = 1000
+    ! Optional arguments: grid size, number of grains, random seed
+    nx = argument(1, 20)
+    ny = nx
+    nz = nx
+    max_iterations = argument(2, 1000)
     init_type = 'random'
     output_file = 'output.csv'
 
-    call initialize_grid(grid, nx, ny, nz, init_type)
+    call initialize_grid(grid, nx, ny, nz, init_type, argument(3, 0))
 
     open(newunit=output_unit, file=trim(output_file), status='replace', action='write')
 
@@ -61,5 +62,16 @@ program critical_cellular_automaton
     print *, 'Output written to: ', trim(output_file)
 
 contains
+
+    integer function argument(position, default)
+        integer, intent(in) :: position, default
+        character(len=32) :: text
+
+        argument = default
+        if (command_argument_count() >= position) then
+            call get_command_argument(position, text)
+            read(text, *) argument
+        end if
+    end function argument
 
 end program critical_cellular_automaton

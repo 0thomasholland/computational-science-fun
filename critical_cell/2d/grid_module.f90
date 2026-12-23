@@ -13,10 +13,11 @@ module grid_module
 
 contains
 
-    subroutine initialize_grid(grid, nx, ny, init_type)
+    subroutine initialize_grid(grid, nx, ny, init_type, seed)
         type(grid_type), intent(out) :: grid
         integer, intent(in) :: nx, ny
         character(len=*), intent(in) :: init_type
+        integer, intent(in) :: seed  ! 0 seeds from the clock
         integer :: i, j
         real :: rand_val
 
@@ -38,6 +39,7 @@ contains
                 call random_seed(size=seed_n)
                 allocate(seed_arr(seed_n))
                 call system_clock(seed_clock)
+                if (seed /= 0) seed_clock = seed
                 seed_arr = seed_clock + 37 * [(i, i=1,seed_n)]
                 call random_seed(put=seed_arr)
                 deallocate(seed_arr)

@@ -40,7 +40,7 @@ In `multithreading/`, set the number of threads, which is 1 by default:
 make run THREADS=8
 ```
 
-Grid size and number of grains are set at the top of each `main.f90`. `output.csv` holds the starting grid followed by only the cells that changed at each step.
+All three take an optional grid size, number of grains and random seed, for example `./critical_cell 40 50000 1`. `output.csv` holds the starting grid followed by only the cells that changed at each step.
 
 ## Does OpenMP help?
 
@@ -71,4 +71,3 @@ The loops also run over `i` on the outside and `j` on the inside, which is the s
 
 - [ ] Record avalanche sizes and plot their distribution
 - [ ] Swap the loop order
-- [ ] Set the grid size and number of grains from the command line
