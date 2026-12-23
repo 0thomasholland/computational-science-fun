@@ -49,7 +49,7 @@ program critical_cellular_automaton
         end do
 
 
-        if (mod(iteration, 10) == 0) then
+        if (mod(iteration, max(max_iterations/20, 1)) == 0) then
             print *, 'Iteration: ', iteration, ' Total grains: ', get_sum(grid)
         end if
 

@@ -68,8 +68,6 @@ contains
         logical :: redistributed
         integer, allocatable :: delta(:,:)
 
-        grid%iteration = grid%iteration + 1
-
         allocate(delta(grid%nx, grid%ny))
 
         do while (.true.)
