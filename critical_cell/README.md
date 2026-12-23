@@ -2,7 +2,11 @@
 
 A Fortran version of the [Bak–Tang–Wiesenfeld sandpile](https://en.wikipedia.org/wiki/Abelian_sandpile_model). Grains are dropped one at a time onto a grid. A cell that gets too full topples onto its neighbours, which can topple in turn and start an avalanche.
 
-The model is known for self-organised criticality: left to run, it settles into a state where avalanches come in all sizes, following a power law. This code does not measure avalanche sizes yet.
+The model is known for self-organised criticality: left to run, it settles into a state where avalanches come in all sizes, following a power law.
+
+![Avalanche sizes from 50,000 grains on a 40 × 40 grid](avalanches.png)
+
+Avalanche sizes from 50,000 grains on a 40 × 40 grid. The straight part has a slope of about −1.06. It ends when avalanches become large enough to feel the edges of the grid.
 
 | Folder | Grid | Topples at | Default run |
 |--------|------|------------|-------------|
@@ -35,27 +39,30 @@ make run THREADS=8
 
 All three take an optional grid size, number of grains and random seed, for example `make run ARGS="40 50000 1"`. To make a video of a different size, also set `VIS_GRID_SIZE`. `output.csv` holds the starting grid followed by only the cells that changed at each step.
 
+## When does it become critical?
+
+The number of grains on the grid rises until losses at the edges balance the grains added. The 40 × 40 grid settles at about 2.09 grains per cell after roughly 1800 grains, and the 20 × 20 × 20 grid at about 3.07 after roughly 9400.
+
 ## Does OpenMP help?
 
-Only a little. These are times for 200 grains on the 2000 × 2000 grid, during which nothing toppled, so they mostly measure scanning the grid:
+Only on large grids, and not by much:
 
-| Version | Time |
-|---------|------|
-| `2d/` code, serial | 4.3 s |
-| OpenMP, 1 thread | 6.8 s |
-| OpenMP, 2 threads | 4.8 s |
-| OpenMP, 4 threads | 3.8 s |
-| OpenMP, 8 threads | 3.4 s |
+| Version | 2000 × 2000, 200 grains | 64 × 64, 3000 grains |
+|---------|-------------------------|----------------------|
+| `2d/`, serial | 3.1 s | 0.06 s |
+| 1 thread | 4.4 s | 0.10 s |
+| 2 threads | 3.2 s | 0.29 s |
+| 4 threads | 2.5 s | 0.41 s |
+| 8 threads | 2.3 s | 0.86 s |
 
-On a 64 × 64 grid with avalanches, adding threads made it slower. With a fixed random seed, the OpenMP and serial versions gave identical output.
+Very little topples in the large run, so it mostly measures scanning the grid. On the small grid, starting and stopping the threads costs more than the work they share. The serial and OpenMP versions give identical output for the same seed.
 
-The loops also run over `i` on the outside and `j` on the inside, which is the slow order for Fortran arrays. Swapping them brought the serial time down to about 3.2 s and the 8-thread time to 2.2 s. That change is not in the code yet.
+The loops originally ran along the rows, which is the slow direction for Fortran arrays. Swapping them took the serial time on the large grid from 4.3 s to 3.1 s.
 
-## Known problems
+## Checks
 
-- The default runs stop too early to reach the critical state. The 2D grid needs about 1800 grains and the 3D grid about 9800. The 10,000 grains in the OpenMP version barely change a grid of 4 million cells.
-
-## Next
-
-- [ ] Record avalanche sizes and plot their distribution
-- [ ] Swap the loop order
+```bash
+make -C 2d run ARGS="40 50000 1"
+uv run checks/avalanches.py 2d/output.csv --plot avalanches.png   # avalanche sizes and density
+bash checks/timing.sh                                             # OpenMP timings
+```
