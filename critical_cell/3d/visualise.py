@@ -17,71 +17,47 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FuncAnimation
-from mpl_toolkits.mplot3d import Axes3D
 
 
-def parse_output_file(filename, grid_size=(20, 20, 20)):
-    nx, ny, nz = grid_size
-    grid_states = []
-    current_grid = np.zeros((nx, ny, nz), dtype=int)
-    sorted_iterations = []
+def parse_output_file(filename, grid_size=(20, 20, 20), max_frames=1500):
+    """Rebuild the grid from its starting state and the changes after it.
 
-    pending_iteration = None
-    try:
-        with open(filename, "r") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
+    Returns at most max_frames evenly spaced states, with the grain number of each.
+    """
+    with open(filename) as f:
+        num_states = sum(line.startswith("#") for line in f)
+    stride = max(1, -(-num_states // max_frames))
 
-                if line.startswith("#INIT"):
-                    # Start of initial state
-                    current_grid = np.zeros((nx, ny, nz), dtype=int)
-                    pending_iteration = None
-                elif line.startswith("#D"):
-                    # Flush any pending diff: append state after the previous diff was applied
-                    if pending_iteration is not None:
-                        grid_states.append(current_grid.copy())
-                        sorted_iterations.append(pending_iteration)
-                    try:
-                        pending_iteration = int(line[2:])
-                    except ValueError:
-                        pending_iteration = None
-                else:
-                    # Parse data: i,j,k,value, then apply to current_grid
-                    try:
-                        parts = line.split(",")
-                        if len(parts) >= 4:
-                            i = int(parts[0]) - 1  # Convert to 0-indexed
-                            j = int(parts[1]) - 1
-                            k = int(parts[2]) - 1
-                            value = int(parts[3])
+    grid = np.zeros(grid_size, dtype=np.int32)
+    states, grains = [], []
+    grain, index = 0, -1
 
-                            if 0 <= i < nx and 0 <= j < ny and 0 <= k < nz:
-                                current_grid[i, j, k] = value
-                    except (ValueError, IndexError):
-                        continue
+    def keep():
+        if index >= 0 and index % stride == 0:
+            states.append(grid.copy())
+            grains.append(grain)
 
-            # Flush last pending diff after all diff data has been applied
-            if pending_iteration is not None:
-                grid_states.append(current_grid.copy())
-                sorted_iterations.append(pending_iteration)
+    with open(filename) as f:
+        for line in f:
+            if line.startswith("#"):
+                keep()
+                index += 1
+                grain = 0 if line.startswith("#INIT") else int(line[2:])
+            else:
+                *cell, value = map(int, line.split(","))
+                grid[tuple(n - 1 for n in cell)] = value
+    keep()
 
-    except FileNotFoundError:
-        print(f"Error: File '{filename}' not found.")
-        sys.exit(1)
-
-    return grid_states, sorted_iterations
+    return states, grains
 
 
 def create_visualization(
-    grid_states, output_file="animation.mp4", fps=30, grid_size=(20, 20, 20)
+    grid_states, grains, output_file="animation.mp4", fps=30, grid_size=(20, 20, 20)
 ):
     nx, ny, nz = grid_size
     fig = plt.figure(figsize=(10, 10))
     ax = fig.add_subplot(111, projection="3d")
 
-    vmin = min(int(g.min()) for g in grid_states)
     vmax = max(int(g.max()) for g in grid_states)
 
     def update(frame):
@@ -120,7 +96,7 @@ def create_visualization(
 
         total_grains = np.sum(grid)
         ax.set_title(
-            f"Iteration {frame + 1} | Total Grains: {total_grains}",
+            f"Grains added: {grains[frame]} | On the grid: {total_grains}",
             fontsize=12,
             fontweight="bold",
         )
@@ -183,6 +159,9 @@ def main():
         metavar=("NX", "NY", "NZ"),
         help="Grid dimensions (default: 20 20 20)",
     )
+    parser.add_argument(
+        "--max-frames", type=int, default=600, help="Most frames to draw (default: 600)"
+    )
 
     args = parser.parse_args()
     grid_size = tuple(args.grid_size)
@@ -192,17 +171,17 @@ def main():
         sys.exit(1)
 
     print(f"Reading simulation data from '{args.input}'...")
-    grid_states, iterations = parse_output_file(args.input, grid_size=grid_size)
+    grid_states, grains = parse_output_file(args.input, grid_size, args.max_frames)
 
     if not grid_states:
         print("Error: No valid data found in input file.")
         sys.exit(1)
 
-    print(f"Parsed {len(grid_states)} simulation frames")
+    print(f"Using {len(grid_states)} frames")
     print(f"Grid size: {grid_size[0]} x {grid_size[1]} x {grid_size[2]}")
 
     create_visualization(
-        grid_states, output_file=args.output, fps=args.fps, grid_size=grid_size
+        grid_states, grains, output_file=args.output, fps=args.fps, grid_size=grid_size
     )
 
 

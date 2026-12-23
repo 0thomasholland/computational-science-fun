@@ -8,154 +8,140 @@
 # ///
 """
 2D Visualization of Critical Cellular Automaton
-Reads output from the Fortran simulation and creates an animated MP4 video
 """
 
+import subprocess
 import sys
 from pathlib import Path
 
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.animation import FuncAnimation
-from matplotlib.colors import ListedColormap
+
+matplotlib.use("Agg")
 
 
-def parse_output_file(filename, grid_size=(20, 20)):
-    nx, ny = grid_size
-    grid_states = []
-    current_grid = np.zeros((nx, ny), dtype=int)
-    sorted_iterations = []
+def parse_output_file(filename, grid_size=(40, 40), max_frames=1500):
+    """Rebuild the grid from its starting state and the changes after it.
 
-    try:
-        with open(filename, "r") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
+    Returns at most max_frames evenly spaced states, with the grain number of each.
+    """
+    with open(filename) as f:
+        num_states = sum(line.startswith("#") for line in f)
+    stride = max(1, -(-num_states // max_frames))
 
-                if line.startswith("#INIT"):
-                    current_grid = np.zeros((nx, ny), dtype=int)
-                elif line.startswith("#D"):
-                    grid_states.append(current_grid.copy())
-                    try:
-                        iteration = int(line[2:])
-                        sorted_iterations.append(iteration)
-                        if iteration % 1000 == 0:
-                            print(f"Found iteration: {iteration}")
-                    except ValueError:
-                        pass
-                else:
-                    try:
-                        parts = line.split(",")
-                        if len(parts) >= 3:
-                            i = int(parts[0]) - 1
-                            j = int(parts[1]) - 1
-                            value = int(parts[2])
+    grid = np.zeros(grid_size, dtype=np.int32)
+    states, grains = [], []
+    grain, index = 0, -1
 
-                            if 0 <= i < nx and 0 <= j < ny:
-                                current_grid[i, j] = value
-                    except (ValueError, IndexError):
-                        continue
+    def keep():
+        if index >= 0 and index % stride == 0:
+            states.append(grid.copy())
+            grains.append(grain)
 
-            if len(grid_states) == 0 or not np.array_equal(
-                grid_states[-1], current_grid
-            ):
-                grid_states.append(current_grid.copy())
+    with open(filename) as f:
+        for line in f:
+            if line.startswith("#"):
+                keep()
+                index += 1
+                grain = 0 if line.startswith("#INIT") else int(line[2:])
+            else:
+                *cell, value = map(int, line.split(","))
+                grid[tuple(n - 1 for n in cell)] = value
+    keep()
 
-    except FileNotFoundError:
-        print(f"Error: File '{filename}' not found.")
-        sys.exit(1)
-
-    return grid_states, sorted_iterations
+    return states, grains
 
 
 def create_visualization(
-    grid_states, output_file="animation.mp4", fps=30, grid_size=(40, 40)
+    grid_states, grains, output_file="animation.mp4", fps=30
 ):
-    nx, ny = grid_size
-    fig, ax = plt.subplots(figsize=(8, 8))
+    """Pipe frames straight to ffmpeg, which is faster than FuncAnimation."""
+    dpi = 100
+    fig_w, fig_h = 8, 8
+    px_w, px_h = int(fig_w * dpi), int(fig_h * dpi)
 
-    max_value = max(np.max(grid) for grid in grid_states)
+    fig, ax = plt.subplots(figsize=(fig_w, fig_h))
+    max_value = np.max(grid_states)
 
-    grid = grid_states[0]
-    im = ax.imshow(grid, cmap="Greys", vmin=0, vmax=max_value, origin="lower")
-    cbar = plt.colorbar(im, ax=ax, label="Grain Count")
+    im = ax.imshow(
+        grid_states[0].T,
+        cmap="Greys",
+        vmin=0,
+        vmax=max_value,
+        origin="lower",
+        interpolation="nearest",
+    )
+    plt.colorbar(im, ax=ax, label="Grain Count")
+    ax.set_xlabel("X")
+    ax.set_ylabel("Y")
+    title = ax.set_title("", fontsize=12, fontweight="bold")
 
-    def update(frame):
-        grid = grid_states[frame]
+    # Draw static elements once so they're in the buffer
+    fig.canvas.draw()
 
-        im.set_data(grid)
-
-        ax.set_xlabel("X")
-        ax.set_ylabel("Y")
-
-        total_grains = np.sum(grid)
-        ax.set_title(
-            f"Iteration {frame + 1} | Total Grains: {total_grains}",
-            fontsize=12,
-            fontweight="bold",
-        )
-
-        return (im,)
+    ffmpeg_cmd = [
+        "ffmpeg", "-y",
+        "-f", "rawvideo",
+        "-vcodec", "rawvideo",
+        "-s", f"{px_w}x{px_h}",
+        "-pix_fmt", "rgba",
+        "-r", str(fps),
+        "-i", "pipe:0",
+        "-vcodec", "libx264",
+        "-preset", "ultrafast",
+        "-pix_fmt", "yuv420p",
+        "-b:v", "2000k",
+        output_file,
+    ]
 
     print(f"Creating animation with {len(grid_states)} frames...")
-    anim = FuncAnimation(
-        fig,
-        update,
-        frames=len(grid_states),
-        interval=1000 // fps,
-        blit=False,
-        repeat=True,
-    )
-
     print(f"Saving animation to '{output_file}'...")
-    try:
-        from matplotlib.animation import FFMpegWriter
 
-        writer = FFMpegWriter(
-            fps=fps, bitrate=2000, extra_args=["-preset", "ultrafast"]
+    try:
+        proc = subprocess.Popen(
+            ffmpeg_cmd, stdin=subprocess.PIPE, stderr=subprocess.DEVNULL
         )
-        anim.save(output_file, writer=writer, dpi=100)
-        print(f"Animation saved to '{output_file}'")
-    except Exception as e:
-        print(f"Error saving animation: {e}")
-        print("Make sure you have ffmpeg installed:")
-        print("  macOS: brew install ffmpeg")
-        print("  Ubuntu: sudo apt-get install ffmpeg")
+    except FileNotFoundError:
+        print("Error: ffmpeg not found. Install with: brew install ffmpeg")
+        sys.exit(1)
+
+    try:
+        for frame in range(len(grid_states)):
+            im.set_array(grid_states[frame].T)
+            title.set_text(
+                f"Grains added: {grains[frame]} | On the grid: {grid_states[frame].sum()}"
+            )
+            fig.canvas.draw()
+            proc.stdin.write(fig.canvas.buffer_rgba().tobytes())
+
+            if (frame + 1) % 500 == 0:
+                print(f"  {frame + 1}/{len(grid_states)} frames written")
+
+        proc.stdin.close()
+        proc.wait()
+    except BrokenPipeError:
+        print("Error: ffmpeg pipe broke unexpectedly")
+        proc.kill()
         sys.exit(1)
 
     plt.close(fig)
+    print(f"Animation saved to '{output_file}'")
 
 
 def main():
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="Visualize 2D critical cellular automaton simulation as heatmap video"
+        description="Visualize 2D critical cellular automaton"
     )
+    parser.add_argument("--input", "-i", default="output.csv")
+    parser.add_argument("--output", "-o", default="animation.mp4")
+    parser.add_argument("--fps", type=int, default=30)
     parser.add_argument(
-        "--input",
-        "-i",
-        default="output.csv",
-        help="Input CSV file from Fortran simulation (default: output.csv)",
+        "--grid-size", type=int, nargs=2, default=[40, 40], metavar=("NX", "NY")
     )
-    parser.add_argument(
-        "--output",
-        "-o",
-        default="animation.mp4",
-        help="Output MP4 file (default: animation.mp4)",
-    )
-    parser.add_argument(
-        "--fps", type=int, default=30, help="Frames per second (default: 30)"
-    )
-    parser.add_argument(
-        "--grid-size",
-        type=int,
-        nargs=2,
-        default=[40, 40],
-        metavar=("NX", "NY"),
-        help="Grid dimensions (default: 40 40)",
-    )
+    parser.add_argument("--max-frames", type=int, default=1500)
 
     args = parser.parse_args()
     grid_size = tuple(args.grid_size)
@@ -165,17 +151,17 @@ def main():
         sys.exit(1)
 
     print(f"Reading simulation data from '{args.input}'...")
-    grid_states, iterations = parse_output_file(args.input, grid_size=grid_size)
+    grid_states, grains = parse_output_file(args.input, grid_size, args.max_frames)
 
-    if not grid_states:
+    if len(grid_states) == 0:
         print("Error: No valid data found in input file.")
         sys.exit(1)
 
-    print(f"Parsed {len(grid_states)} simulation frames")
+    print(f"Using {len(grid_states)} frames")
     print(f"Grid size: {grid_size[0]} x {grid_size[1]}")
 
     create_visualization(
-        grid_states, output_file=args.output, fps=args.fps, grid_size=grid_size
+        grid_states, grains, output_file=args.output, fps=args.fps
     )
 
 

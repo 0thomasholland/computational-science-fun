@@ -21,56 +21,40 @@ import numpy as np
 matplotlib.use("Agg")
 
 
-def parse_output_file(filename, grid_size=(20, 20)):
-    """Read the initial state and diffs, and rebuild every frame."""
-    nx, ny = grid_size
+def parse_output_file(filename, grid_size=(40, 40), max_frames=1500):
+    """Rebuild the grid from its starting state and the changes after it.
 
-    # First pass: count frames
-    with open(filename, "r") as f:
-        num_frames = sum(1 for line in f if line.startswith("#D"))
+    Returns at most max_frames evenly spaced states, with the grain number of each.
+    """
+    with open(filename) as f:
+        num_states = sum(line.startswith("#") for line in f)
+    stride = max(1, -(-num_states // max_frames))
 
-    if num_frames == 0:
-        return [], []
+    grid = np.zeros(grid_size, dtype=np.int32)
+    states, grains = [], []
+    grain, index = 0, -1
 
-    # Pre-allocate storage
-    grid_states = np.zeros((num_frames + 1, nx, ny), dtype=np.int32)
-    iterations = []
-    current_frame = 0
+    def keep():
+        if index >= 0 and index % stride == 0:
+            states.append(grid.copy())
+            grains.append(grain)
 
-    with open(filename, "r") as f:
+    with open(filename) as f:
         for line in f:
-            line = line.strip()
-            if not line:
-                continue
-
-            if line.startswith("#INIT"):
-                current_frame = 0
-                grid_states[0, :, :] = 0
-            elif line.startswith("#D"):
-                current_frame += 1
-                grid_states[current_frame] = grid_states[current_frame - 1]
-                try:
-                    iteration = int(line[2:])
-                    iterations.append(iteration)
-                    if iteration % 1000 == 0:
-                        print(f"Found iteration: {iteration}")
-                except ValueError:
-                    iterations.append(current_frame)
+            if line.startswith("#"):
+                keep()
+                index += 1
+                grain = 0 if line.startswith("#INIT") else int(line[2:])
             else:
-                try:
-                    i, j, value = map(int, line.split(",")[:3])
-                    i, j = i - 1, j - 1
+                *cell, value = map(int, line.split(","))
+                grid[tuple(n - 1 for n in cell)] = value
+    keep()
 
-                    if 0 <= i < nx and 0 <= j < ny:
-                        grid_states[current_frame, i, j] = value
-                except (ValueError, IndexError):
-                    continue
-
-    return grid_states[: current_frame + 1], iterations
+    return states, grains
 
 
 def create_visualization(
-    grid_states, output_file="animation.mp4", fps=30, grid_size=(40, 40)
+    grid_states, grains, output_file="animation.mp4", fps=30
 ):
     """Pipe frames straight to ffmpeg, which is faster than FuncAnimation."""
     dpi = 100
@@ -81,7 +65,7 @@ def create_visualization(
     max_value = np.max(grid_states)
 
     im = ax.imshow(
-        grid_states[0],
+        grid_states[0].T,
         cmap="Greys",
         vmin=0,
         vmax=max_value,
@@ -92,8 +76,6 @@ def create_visualization(
     ax.set_xlabel("X")
     ax.set_ylabel("Y")
     title = ax.set_title("", fontsize=12, fontweight="bold")
-
-    total_grains = grid_states.sum(axis=(1, 2))
 
     # Draw static elements once so they're in the buffer
     fig.canvas.draw()
@@ -126,9 +108,9 @@ def create_visualization(
 
     try:
         for frame in range(len(grid_states)):
-            im.set_array(grid_states[frame])
+            im.set_array(grid_states[frame].T)
             title.set_text(
-                f"Iteration {frame + 1} | Total Grains: {total_grains[frame]}"
+                f"Grains added: {grains[frame]} | On the grid: {grid_states[frame].sum()}"
             )
             fig.canvas.draw()
             proc.stdin.write(fig.canvas.buffer_rgba().tobytes())
@@ -159,6 +141,7 @@ def main():
     parser.add_argument(
         "--grid-size", type=int, nargs=2, default=[40, 40], metavar=("NX", "NY")
     )
+    parser.add_argument("--max-frames", type=int, default=1500)
 
     args = parser.parse_args()
     grid_size = tuple(args.grid_size)
@@ -168,17 +151,17 @@ def main():
         sys.exit(1)
 
     print(f"Reading simulation data from '{args.input}'...")
-    grid_states, iterations = parse_output_file(args.input, grid_size=grid_size)
+    grid_states, grains = parse_output_file(args.input, grid_size, args.max_frames)
 
     if len(grid_states) == 0:
         print("Error: No valid data found in input file.")
         sys.exit(1)
 
-    print(f"Parsed {len(grid_states)} simulation frames")
+    print(f"Using {len(grid_states)} frames")
     print(f"Grid size: {grid_size[0]} x {grid_size[1]}")
 
     create_visualization(
-        grid_states, output_file=args.output, fps=args.fps, grid_size=grid_size
+        grid_states, grains, output_file=args.output, fps=args.fps
     )
 
 

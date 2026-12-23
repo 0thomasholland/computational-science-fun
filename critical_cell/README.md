@@ -61,10 +61,7 @@ The loops also run over `i` on the outside and `j` on the inside, which is the s
 ## Known problems
 
 - The default runs stop too early to reach the critical state. The 2D grid needs about 1800 grains and the 3D grid about 9800. The 10,000 grains in the OpenMP version barely change a grid of 4 million cells.
-- The OpenMP visualiser keeps every frame in memory, which is far too much for the default grid.
 - `make pipeline` in `3d/` and `multithreading/` finishes without making a video or giving an error.
-- Avalanches are labelled one iteration late in `output.csv`, and the videos show the frame number as the iteration.
-- The x and y labels are swapped in the 2D video.
 
 ## Next
 
