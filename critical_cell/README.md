@@ -21,26 +21,19 @@ All the cells that are over the threshold topple together. The changes are colle
 
 ## Running
 
-You need `gfortran` and `make`, plus [uv](https://docs.astral.sh/uv/) and `ffmpeg` for the videos. In `2d/`, one command does everything and writes `animation.mp4`:
+You need `gfortran` and `make`, plus [uv](https://docs.astral.sh/uv/) and `ffmpeg` for the videos. In any of the three folders, this builds the program, runs it and writes `animation.mp4`:
 
 ```bash
 make pipeline
 ```
 
-In `3d/` there is no video step in the Makefile yet, so run it separately:
-
-```bash
-make run
-uv run visualise.py --input output.csv --output animation.mp4 --fps 15 --grid-size 20 20 20
-```
-
-In `multithreading/`, set the number of threads, which is 1 by default:
+In `multithreading/`, `THREADS` sets the number of threads, which is 1 by default:
 
 ```bash
 make run THREADS=8
 ```
 
-All three take an optional grid size, number of grains and random seed, for example `./critical_cell 40 50000 1`. `output.csv` holds the starting grid followed by only the cells that changed at each step.
+All three take an optional grid size, number of grains and random seed, for example `make run ARGS="40 50000 1"`. To make a video of a different size, also set `VIS_GRID_SIZE`. `output.csv` holds the starting grid followed by only the cells that changed at each step.
 
 ## Does OpenMP help?
 
@@ -61,7 +54,6 @@ The loops also run over `i` on the outside and `j` on the inside, which is the s
 ## Known problems
 
 - The default runs stop too early to reach the critical state. The 2D grid needs about 1800 grains and the 3D grid about 9800. The 10,000 grains in the OpenMP version barely change a grid of 4 million cells.
-- `make pipeline` in `3d/` and `multithreading/` finishes without making a video or giving an error.
 
 ## Next
 

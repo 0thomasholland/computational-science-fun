@@ -7,16 +7,15 @@ EXECUTABLE = critical_cell
 TIME = /usr/bin/time -p
 
 # Visualization settings
-PYTHON = python3
 VIS_SCRIPT = visualise.py
 VIS_OUTPUT = animation.mp4
 VIS_FPS = 15
 VIS_GRID_SIZE ?= 40 40
 
+all: $(EXECUTABLE)
+
 debug: FFLAGS += -g -fcheck=bounds
 debug: $(EXECUTABLE)
-
-all: $(EXECUTABLE)
 
 $(EXECUTABLE): $(OBJECTS)
 	@echo "Linking executable..."
@@ -33,9 +32,10 @@ main.o: main.f90 grid_module.o
 clean:
 	rm -f *.o *.mod $(EXECUTABLE)
 
+# ARGS: grid size, number of grains, random seed
 run: $(EXECUTABLE)
 	@echo "Running execution timer..."
-	@time ./$(EXECUTABLE)
+	@time ./$(EXECUTABLE) $(ARGS)
 
 visualise:
 	@echo "Generating visualization..."
@@ -43,6 +43,6 @@ visualise:
 
 rebuild: clean all
 
-pipeline: clean run visualise clean
+pipeline: clean run visualise
 
 .PHONY: all debug clean run rebuild visualise pipeline
