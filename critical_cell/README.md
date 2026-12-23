@@ -6,9 +6,9 @@ The model is known for self-organised criticality: left to run, it settles into 
 
 | Folder | Grid | Topples at | Default run |
 |--------|------|------------|-------------|
-| `2d/` | 40 × 40 | 4 grains | 1000 grains |
-| `3d/` | 20 × 20 × 20 | 6 grains | 1000 grains |
-| `multithreading/` | 2000 × 2000, OpenMP | 4 grains | 10,000 grains |
+| `2d/` | 40 × 40 | 4 grains | 4000 grains |
+| `3d/` | 20 × 20 × 20 | 6 grains | 15,000 grains |
+| `multithreading/` | 64 × 64, OpenMP | 4 grains | 10,000 grains |
 
 ## Rules
 

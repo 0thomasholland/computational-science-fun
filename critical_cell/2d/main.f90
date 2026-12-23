@@ -15,7 +15,7 @@ program critical_cellular_automaton
     ! Optional arguments: grid size, number of grains, random seed
     nx = argument(1, 40)
     ny = nx
-    max_iterations = argument(2, 1000)
+    max_iterations = argument(2, 4000)
     init_type = 'random'
     output_file = 'output.csv'
 

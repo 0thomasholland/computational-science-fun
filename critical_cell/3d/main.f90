@@ -16,7 +16,7 @@ program critical_cellular_automaton
     nx = argument(1, 20)
     ny = nx
     nz = nx
-    max_iterations = argument(2, 1000)
+    max_iterations = argument(2, 15000)
     init_type = 'random'
     output_file = 'output.csv'
 

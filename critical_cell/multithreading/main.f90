@@ -13,7 +13,7 @@ program critical_cellular_automaton
     integer :: nx, ny
 
     ! Optional arguments: grid size, number of grains, random seed
-    nx = argument(1, 2000)
+    nx = argument(1, 64)
     ny = nx
     max_iterations = argument(2, 10000)
     init_type = 'random'
