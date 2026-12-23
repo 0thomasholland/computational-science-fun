@@ -44,8 +44,8 @@ contains
                 call random_seed(put=seed_arr)
                 deallocate(seed_arr)
             end block
-            do i = 1, nx
-                do j = 1, ny
+            do j = 1, ny
+                do i = 1, nx
                     call random_number(rand_val)
                     grid%cells(i,j) = int(rand_val * 3)
                 end do
@@ -75,8 +75,8 @@ contains
         do while (.true.)
             redistributed = .false.
             delta = 0
-            do i = 1, grid%nx
-                do j = 1, grid%ny
+            do j = 1, grid%ny
+                do i = 1, grid%nx
                     if (grid%cells(i,j) >= 4) then
                         delta(i,j) = delta(i,j) - 4
                         if (i > 1) delta(i-1,j) = delta(i-1,j) + 1
@@ -103,8 +103,8 @@ contains
         integer :: i, j
 
         has_critical = .false.
-        do i = 1, grid%nx
-            do j = 1, grid%ny
+        do j = 1, grid%ny
+            do i = 1, grid%nx
                 if (grid%cells(i,j) >= 4) then
                     has_critical = .true.
                     return
@@ -133,8 +133,8 @@ contains
         integer :: i, j
 
         total = 0
-        do i = 1, grid%nx
-            do j = 1, grid%ny
+        do j = 1, grid%ny
+            do i = 1, grid%nx
                 total = total + grid%cells(i,j)
             end do
         end do
@@ -148,8 +148,8 @@ contains
         integer :: i, j
 
         write(unit,'(A,I0)') '#', grid%iteration
-        do i = 1, grid%nx
-            do j = 1, grid%ny
+        do j = 1, grid%ny
+            do i = 1, grid%nx
                 if (grid%cells(i,j) > 0) then
                     write(unit,'(I0,A,I0,A,I0)') i, ',', j, ',', grid%cells(i,j)
                 end if
@@ -165,8 +165,8 @@ contains
         integer :: i, j
 
         write(unit,'(A)') '#INIT'
-        do i = 1, grid%nx
-            do j = 1, grid%ny
+        do j = 1, grid%ny
+            do i = 1, grid%nx
                 if (grid%cells(i,j) > 0) then
                     write(unit,'(I0,A,I0,A,I0)') i, ',', j, ',', grid%cells(i,j)
                 end if
@@ -185,8 +185,8 @@ contains
         has_diff = .false.
 
         ! Check if there are any differences
-        do i = 1, grid%nx
-            do j = 1, grid%ny
+        do j = 1, grid%ny
+            do i = 1, grid%nx
                 if (grid%cells(i,j) /= grid%prev_cells(i,j)) then
                     has_diff = .true.
                     exit
@@ -198,8 +198,8 @@ contains
         ! Write header only if there are differences
         if (has_diff) then
             write(unit,'(A,I0)') '#D', grid%iteration
-            do i = 1, grid%nx
-                do j = 1, grid%ny
+            do j = 1, grid%ny
+                do i = 1, grid%nx
                     if (grid%cells(i,j) /= grid%prev_cells(i,j)) then
                         write(unit,'(I0,A,I0,A,I0)') i, ',', j, ',', grid%cells(i,j)
                     end if
