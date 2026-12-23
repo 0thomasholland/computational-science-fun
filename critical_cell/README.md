@@ -65,7 +65,6 @@ The loops also run over `i` on the outside and `j` on the inside, which is the s
 - `make pipeline` in `3d/` and `multithreading/` finishes without making a video or giving an error.
 - Avalanches are labelled one iteration late in `output.csv`, and the videos show the frame number as the iteration.
 - The x and y labels are swapped in the 2D video.
-- `check_critical` in the OpenMP version has a data race on `found_flag`. It has not caused a wrong result in the runs compared so far.
 
 ## Next
 

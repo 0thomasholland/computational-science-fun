@@ -125,17 +125,12 @@ contains
         type(grid_type), intent(in) :: grid
         logical :: has_critical
         integer :: i, j
-        logical :: found_flag
 
         has_critical = .false.
-        found_flag = .false.
-        !$omp parallel do collapse(2) reduction(.or.:has_critical) shared(found_flag)
+        !$omp parallel do collapse(2) reduction(.or.:has_critical)
         do j = 1, grid%ny
             do i = 1, grid%nx
-                if (.not. found_flag .and. grid%cells(i,j) >= 4) then
-                    has_critical = .true.
-                    found_flag = .true.
-                end if
+                if (grid%cells(i,j) >= 4) has_critical = .true.
             end do
         end do
         !$omp end parallel do
