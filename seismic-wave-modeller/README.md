@@ -95,7 +95,7 @@ As a rule of thumb, use at least 10 grid points for the shortest wavelength, whi
 ## Known problems
 
 - **The parallel version is slower than the serial one.** With 12 threads it took about 8 times as long on a 300 × 300 grid and 4 times as long on 1000 × 1000. It works out the updates in parallel, but collects them all in a list and writes them back one at a time. The results are identical.
-- **Only two of the four edges are rigid walls.** At the far edges the normal stress stays at zero instead, so waves reflect with the opposite sign. There is no true free surface, so there are no Rayleigh waves.
+- **All four edges are rigid walls**, so every wave reflects back into the model. There is no free surface, so there are no Rayleigh waves.
 - **Divergence and curl are approximate.** They ignore the half-cell offsets, so a pure P-wave shows some false curl, up to 20% of the divergence.
 - **Plots draw z upwards**, so depth increases towards the top.
 - **`image_width`, `image_height` and `report_period` have no effect.**

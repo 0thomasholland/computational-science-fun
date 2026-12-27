@@ -353,25 +353,17 @@ impl Simulation {
         let nx = self.grid.nx;
         let nz = self.grid.nz;
 
-        // Sets vx=vz=0 at every edge, but only i=0 and k=0 behave as rigid walls.
-        // At i=nx-1 and k=nz-1 the normal stresses are never updated and stay at
-        // zero, so those edges reflect with the opposite sign. None of the edges
-        // is a true free surface, so there are no Rayleigh waves.
-
-        // Left and right boundaries
+        // Rigid walls (vx = vz = 0) on all four edges. The outermost points are not
+        // updated, so the walls sit half a cell inside them: vx at i=0 and i=nx-2,
+        // vz at k=0 and k=nz-2. These are not free surfaces, so there are no
+        // Rayleigh waves.
         for k in 0..nz {
             self.wavefield_current.vx[[0, k]] = 0.0;
-            self.wavefield_current.vx[[nx - 1, k]] = 0.0;
-            self.wavefield_current.vz[[0, k]] = 0.0;
-            self.wavefield_current.vz[[nx - 1, k]] = 0.0;
+            self.wavefield_current.vx[[nx - 2, k]] = 0.0;
         }
-
-        // Top and bottom boundaries
         for i in 0..nx {
-            self.wavefield_current.vx[[i, 0]] = 0.0;
-            self.wavefield_current.vx[[i, nz - 1]] = 0.0;
             self.wavefield_current.vz[[i, 0]] = 0.0;
-            self.wavefield_current.vz[[i, nz - 1]] = 0.0;
+            self.wavefield_current.vz[[i, nz - 2]] = 0.0;
         }
     }
 
@@ -408,11 +400,11 @@ impl Simulation {
         // 2. Update velocities from stress gradients (leapfrog: v first, then σ)
         self.update_velocities_parallel();
 
-        // 3. Update stresses from velocity gradients
-        self.update_stresses_parallel();
-
-        // 4. Apply boundary conditions
+        // 3. Hold the walls still, before the stresses use the velocities
         self.apply_boundary_conditions();
+
+        // 4. Update stresses from velocity gradients
+        self.update_stresses_parallel();
 
         // 5. Increment timestep
         self.current_timestep += 1;
@@ -432,11 +424,11 @@ impl Simulation {
         // 2. Update velocities from stress gradients (leapfrog: v first, then σ)
         self.update_velocities();
 
-        // 3. Update stresses from velocity gradients
-        self.update_stresses();
-
-        // 4. Apply boundary conditions
+        // 3. Hold the walls still, before the stresses use the velocities
         self.apply_boundary_conditions();
+
+        // 4. Update stresses from velocity gradients
+        self.update_stresses();
 
         // 5. Increment timestep
         self.current_timestep += 1;
