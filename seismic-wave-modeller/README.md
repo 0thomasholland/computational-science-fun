@@ -56,6 +56,7 @@ These times leave out drawing the frames, which takes most of a normal run.
 - once the source has finished, total energy stays constant (to within 0.1% in a uniform model)
 - P-waves travel at the right speed (2960 m/s for an expected 3000 m/s)
 - all four edges reflect in the same way
+- P-waves on their own have no curl
 - the serial and parallel versions give identical results
 
 `cargo test --release speed -- --ignored --nocapture` repeats the timings above.
@@ -112,7 +113,6 @@ As a rule of thumb, use at least 10 grid points for the shortest wavelength, whi
 ## Known problems
 
 - **All four edges are rigid walls**, so every wave reflects back into the model. There is no free surface, so there are no Rayleigh waves.
-- **Divergence and curl are approximate.** They ignore the half-cell offsets, so a pure P-wave shows some false curl, up to 20% of the divergence.
 - **Plots draw z upwards**, so depth increases towards the top.
 
 ## Next

@@ -100,6 +100,19 @@ fn all_edges_reflect_alike() {
     }
 }
 
+#[test]
+fn p_waves_have_no_curl() {
+    // Stop before the waves reach an edge
+    let mut sim = simulation(301, (150, 150), 0.45, false);
+    while !sim.is_finished() {
+        sim.step();
+    }
+    let largest = |a: Array2<f64>| a.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+    let curl = largest(sim.wavefield_current.compute_curl(SPACING, SPACING));
+    let divergence = largest(sim.wavefield_current.compute_divergence(SPACING, SPACING));
+    assert!(curl < 1e-9 * divergence);
+}
+
 /// Run with: cargo test --release speed -- --ignored --nocapture
 #[test]
 #[ignore]

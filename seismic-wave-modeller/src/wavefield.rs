@@ -27,91 +27,34 @@ impl Wavefield {
         self.sigma_xz.fill(0.0);
     }
 
+    /// Divergence of velocity at the (i, k) points, left at zero on the first row and column.
     pub fn compute_divergence(&self, dx: f64, dz: f64) -> Array2<f64> {
         let (nx, nz) = self.vx.dim();
         let mut div = Array2::<f64>::zeros((nx, nz));
 
-        // Centred differences
-        for i in 1..nx - 1 {
-            for k in 1..nz - 1 {
-                let dvx_dx = (self.vx[[i + 1, k]] - self.vx[[i - 1, k]]) / (2.0 * dx);
-                let dvz_dz = (self.vz[[i, k + 1]] - self.vz[[i, k - 1]]) / (2.0 * dz);
+        for i in 1..nx {
+            for k in 1..nz {
+                let dvx_dx = (self.vx[[i, k]] - self.vx[[i - 1, k]]) / dx;
+                let dvz_dz = (self.vz[[i, k]] - self.vz[[i, k - 1]]) / dz;
                 div[[i, k]] = dvx_dx + dvz_dz;
             }
-        }
-
-        // Boundaries: use one-sided differences
-        for k in 0..nz {
-            // Left boundary (i=0)
-            div[[0, k]] = (self.vx[[1, k]] - self.vx[[0, k]]) / dx
-                + if k + 1 < nz {
-                    (self.vz[[0, k + 1]] - self.vz[[0, k]]) / dz
-                } else {
-                    0.0
-                };
-            // Right boundary (i=nx-1)
-            div[[nx - 1, k]] = (self.vx[[nx - 1, k]] - self.vx[[nx - 2, k]]) / dx
-                + if k + 1 < nz {
-                    (self.vz[[nx - 1, k + 1]] - self.vz[[nx - 1, k]]) / dz
-                } else {
-                    0.0
-                };
-        }
-        for i in 0..nx {
-            // Top boundary (k=0)
-            div[[i, 0]] = if i + 1 < nx {
-                (self.vx[[i + 1, 0]] - self.vx[[i, 0]]) / dx
-            } else {
-                0.0
-            } + (self.vz[[i, 1]] - self.vz[[i, 0]]) / dz;
-            // Bottom boundary (k=nz-1)
-            div[[i, nz - 1]] = if i + 1 < nx {
-                (self.vx[[i + 1, nz - 1]] - self.vx[[i, nz - 1]]) / dx
-            } else {
-                0.0
-            } + (self.vz[[i, nz - 1]] - self.vz[[i, nz - 2]]) / dz;
         }
         div
     }
 
+    /// Out-of-plane component of the curl of velocity, dvz/dx - dvx/dz, at the
+    /// (i+1/2, k+1/2) points. Left at zero on the last row and column.
     pub fn compute_curl(&self, dx: f64, dz: f64) -> Array2<f64> {
         let (nx, nz) = self.vx.dim();
         let mut curl = Array2::<f64>::zeros((nx, nz));
 
-        // dvz/dx - dvx/dz, the out-of-plane component of ∇×v
-        for i in 1..nx - 1 {
-            for k in 1..nz - 1 {
-                let dvx_dz = (self.vx[[i, k + 1]] - self.vx[[i, k - 1]]) / (2.0 * dz);
-                let dvz_dx = (self.vz[[i + 1, k]] - self.vz[[i - 1, k]]) / (2.0 * dx);
+        for i in 0..nx - 1 {
+            for k in 0..nz - 1 {
+                let dvz_dx = (self.vz[[i + 1, k]] - self.vz[[i, k]]) / dx;
+                let dvx_dz = (self.vx[[i, k + 1]] - self.vx[[i, k]]) / dz;
                 curl[[i, k]] = dvz_dx - dvx_dz;
             }
         }
-
-        // Boundaries: use one-sided differences
-        for k in 0..nz {
-            // Left boundary (i=0)
-            curl[[0, k]] = (self.vz[[1, k]] - self.vz[[0, k]]) / dx
-                - (self.vx[[0, k.min(nz - 1)]] - self.vx[[0, k.saturating_sub(1)]]) / dz;
-            // Right boundary (i=nx-1)
-            curl[[nx - 1, k]] =
-                (self.vz[[nx - 1, k]] - self.vz[[nx - 2, k]]) / dx
-                    - (self.vx[[nx - 1, k.min(nz - 1)]] - self.vx[[nx - 1, k.saturating_sub(1)]]) / dz;
-        }
-        for i in 0..nx {
-            // Top boundary (k=0)
-            curl[[i, 0]] = if i + 1 < nx {
-                (self.vz[[i + 1, 0]] - self.vz[[i, 0]]) / dx
-            } else {
-                0.0
-            } - (self.vx[[i, 1]] - self.vx[[i, 0]]) / dz;
-            // Bottom boundary (k=nz-1)
-            curl[[i, nz - 1]] = if i + 1 < nx {
-                (self.vz[[i + 1, nz - 1]] - self.vz[[i, nz - 1]]) / dx
-            } else {
-                0.0
-            } - (self.vx[[i, nz - 1]] - self.vx[[i, nz - 2]]) / dz;
-        }
-
         curl
     }
 
