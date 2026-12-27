@@ -49,6 +49,17 @@ The updates are shared between threads with Rayon. My first version worked them 
 
 These times leave out drawing the frames, which takes most of a normal run.
 
+## Checks
+
+`cargo test --release -- --nocapture` checks that:
+
+- once the source has finished, total energy stays constant (to within 0.1% in a uniform model)
+- P-waves travel at the right speed (2960 m/s for an expected 3000 m/s)
+- all four edges reflect in the same way
+- the serial and parallel versions give identical results
+
+`cargo test --release speed -- --ignored --nocapture` repeats the timings above.
+
 ## Running
 
 You need Rust and `make`, plus `ffmpeg` for videos.

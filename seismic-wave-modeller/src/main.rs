@@ -2,6 +2,8 @@ mod config;
 mod grid;
 mod materials;
 mod simulation;
+#[cfg(test)]
+mod tests;
 mod visualisation;
 mod wavefield;
 
