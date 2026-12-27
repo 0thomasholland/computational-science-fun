@@ -63,12 +63,12 @@ impl WavefieldVisualiser {
             .margin(10)
             .x_label_area_size(40)
             .y_label_area_size(40)
-            .build_cartesian_2d(0.0..x_max, 0.0..z_max)?;
+            .build_cartesian_2d(0.0..x_max, z_max..0.0)?;
 
         chart
             .configure_mesh()
-            .x_desc("X (meters)")
-            .y_desc("Z (meters)")
+            .x_desc("Distance (m)")
+            .y_desc("Depth (m)")
             .draw()?;
 
         for i in 0..nx {
@@ -138,12 +138,12 @@ impl WavefieldVisualiser {
             .margin(10)
             .x_label_area_size(40)
             .y_label_area_size(40)
-            .build_cartesian_2d(0.0..x_max, 0.0..z_max)?;
+            .build_cartesian_2d(0.0..x_max, z_max..0.0)?;
 
         chart
             .configure_mesh()
-            .x_desc("X (meters)")
-            .y_desc("Z (meters)")
+            .x_desc("Distance (m)")
+            .y_desc("Depth (m)")
             .draw()?;
 
         for i in 0..nx {

@@ -8,7 +8,7 @@ Three sources in a uniform medium 16 km across. The colour shows how fast the gr
 
 ![Two sources in a two-layer medium](output/3.gif)
 
-Two sources in a 10 km × 10 km model with slower rock below 5000 m on the plot and faster rock above (`two_layer_config.toml`). Waves reflect off the boundary between them and pass through it.
+Two sources in a 10 km × 10 km model with slower rock above 5000 m and faster rock below (`two_layer_config.toml`). Waves reflect off the boundary between them and pass through it.
 
 ## Method
 
@@ -113,7 +113,6 @@ As a rule of thumb, use at least 10 grid points for the shortest wavelength, whi
 ## Known problems
 
 - **All four edges are rigid walls**, so every wave reflects back into the model. There is no free surface, so there are no Rayleigh waves.
-- **Plots draw z upwards**, so depth increases towards the top.
 
 ## Next
 

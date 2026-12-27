@@ -4,13 +4,13 @@ nz = 1000
 dx = 10.0
 dz = 10.0
 
-# Background medium (z = 0–499; the lower half of the plots, which draw z upwards)
+# Background medium (top half: z = 0–499)
 [materials]
 vp  = 3000.0
 vs  = 1732.0
 rho = 2700.0
 
-# Faster medium (z = 500–999; the upper half of the plots)
+# Bottom half: faster medium (z = 500–999)
 [[regions]]
 x_start = 0
 x_end   = 999
