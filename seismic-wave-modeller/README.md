@@ -76,7 +76,7 @@ make video ITER=30        # output/30.mp4 and output/30.gif
 make run CONFIG=two_layer_config.toml ITER=31
 ```
 
-Use a new `ITER` each time. The numbers 1, 2, 3, 10 and 20 hold the videos in this repository, and `make video` overwrites them. `make clean-output` deletes the whole `output/` folder, including those videos.
+Use a new `ITER` each time. The numbers 1, 2, 3, 10 and 20 hold the videos in this repository, and `make video` overwrites them. `make clean-output` deletes the frames and keeps the videos.
 
 ## Configuration
 

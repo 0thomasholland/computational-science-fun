@@ -4,7 +4,7 @@ FIELD    ?= vmag
 FPS      ?= 30
 BIN      := ./target/release/seismic-wave-modeller
 
-.PHONY: build run run-example clean clean-output video gif help
+.PHONY: build run run-example clean clean-output video help
 
 ## Build optimised binary
 build:
@@ -16,7 +16,7 @@ run: build
 
 ## Run the full example config (3 sources, 5 km domain)
 run-example: build
-	$(BIN) --config example_config.toml --iteration 1 --verbose
+	$(BIN) --config example_config.toml --iteration 9 --verbose
 
 ## Stitch frames into mp4 then gif (ITER=0 FPS=30)
 video:
@@ -24,8 +24,9 @@ video:
 	       -pattern_type glob -i "output/$(ITER)/$(FIELD)_*.png" \
 	       -c:v libx264 -pix_fmt yuv420p \
 	       output/$(ITER).mp4
-	ffmpeg -y -i output/$(ITER).mp4 \
-	       -vf "fps=15,scale=720:-1:flags=lanczos" \
+	ffmpeg -y -framerate $(FPS) \
+	       -pattern_type glob -i "output/$(ITER)/$(FIELD)_*.png" \
+	       -vf "fps=10,scale=540:-1:flags=area,split[a][b];[a]palettegen=max_colors=32[p];[b][p]paletteuse=dither=none" \
 	       -c:v gif output/$(ITER).gif
 	@echo "Written: output/$(ITER).mp4  output/$(ITER).gif"
 
@@ -33,9 +34,9 @@ video:
 clean:
 	cargo clean
 
-## Remove simulation output frames and videos
+## Remove simulation output frames, keeping the videos
 clean-output:
-	rm -rf output/
+	rm -rf output/*/
 
 ## Show available targets
 help:
