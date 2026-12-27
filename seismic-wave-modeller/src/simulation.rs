@@ -2,7 +2,7 @@ use crate::grid::Grid;
 use crate::materials::MaterialProperties;
 use crate::visualisation::WavefieldVisualiser;
 use crate::wavefield::Wavefield;
-use rayon::prelude::*;
+use ndarray::Zip;
 use std::f64::consts::PI;
 
 #[derive(Clone, Debug)]
@@ -636,131 +636,65 @@ impl Simulation {
         println!("P-S overlay frames saved to {}/", output_directory);
     }
 
+    /// Same as update_stresses, sharing the rows (fixed i) between threads.
     fn update_stresses_parallel(&mut self) {
-        let dx = self.grid.dx;
-        let dz = self.grid.dz;
-        let dt = self.params.dt;
-        let nx = self.grid.nx;
-        let nz = self.grid.nz;
+        let (dx, dz, dt) = (self.grid.dx, self.grid.dz, self.params.dt);
+        let (nx, nz) = (self.grid.nx, self.grid.nz);
+        let materials = &self.materials;
+        let Wavefield { vx, vz, sigma_xx, sigma_zz, sigma_xz } = &mut self.wavefield_current;
+        let (vx, vz) = (&*vx, &*vz);
 
-        // Compute the updates in parallel, then write them back serially
+        Zip::indexed(sigma_xx.outer_iter_mut())
+            .and(sigma_zz.outer_iter_mut())
+            .par_for_each(|i, mut sigma_xx, mut sigma_zz| {
+                if i == 0 || i == nx - 1 {
+                    return;
+                }
+                for k in 1..nz - 1 {
+                    let lambda = materials.lambda[[i, k]];
+                    let lambda_plus_2mu = lambda + 2.0 * materials.mu[[i, k]];
+                    let dvx_dx = (vx[[i, k]] - vx[[i - 1, k]]) / dx;
+                    let dvz_dz = (vz[[i, k]] - vz[[i, k - 1]]) / dz;
+                    sigma_xx[k] += dt * (lambda_plus_2mu * dvx_dx + lambda * dvz_dz);
+                    sigma_zz[k] += dt * (lambda * dvx_dx + lambda_plus_2mu * dvz_dz);
+                }
+            });
 
-        // Process normal stresses
-        let indices: Vec<(usize, usize)> = (1..nx - 1)
-            .flat_map(|i| (1..nz - 1).map(move |k| (i, k)))
-            .collect();
-
-        let updates: Vec<(usize, usize, f64, f64)> = indices
-            .par_iter()
-            .map(|&(i, k)| {
-                let lambda = self.materials.lambda[[i, k]];
-                let mu = self.materials.mu[[i, k]];
-                let lambda_plus_2mu = lambda + 2.0 * mu;
-
-                // Compute velocity derivatives
-                let dvx_dx = (self.wavefield_current.vx[[i, k]]
-                    - self.wavefield_current.vx[[i - 1, k]])
-                    / dx;
-                let dvz_dz = (self.wavefield_current.vz[[i, k]]
-                    - self.wavefield_current.vz[[i, k - 1]])
-                    / dz;
-
-                let dsigma_xx = dt * (lambda_plus_2mu * dvx_dx + lambda * dvz_dz);
-                let dsigma_zz = dt * (lambda * dvx_dx + lambda_plus_2mu * dvz_dz);
-
-                (i, k, dsigma_xx, dsigma_zz)
-            })
-            .collect();
-
-        // Apply updates
-        for (i, k, dsigma_xx, dsigma_zz) in updates {
-            self.wavefield_current.sigma_xx[[i, k]] += dsigma_xx;
-            self.wavefield_current.sigma_zz[[i, k]] += dsigma_zz;
-        }
-
-        // Update shear stress (sigma_xz)
-        let indices_xz: Vec<(usize, usize)> = (0..nx - 1)
-            .flat_map(|i| (0..nz - 1).map(move |k| (i, k)))
-            .collect();
-
-        let updates_xz: Vec<(usize, usize, f64)> = indices_xz
-            .par_iter()
-            .map(|&(i, k)| {
-                let mu = self.materials.mu_xz[[i, k]];
-
-                let dvx_dz = (self.wavefield_current.vx[[i, k + 1]]
-                    - self.wavefield_current.vx[[i, k]])
-                    / dz;
-                let dvz_dx = (self.wavefield_current.vz[[i + 1, k]]
-                    - self.wavefield_current.vz[[i, k]])
-                    / dx;
-
-                let dsigma_xz = dt * mu * (dvx_dz + dvz_dx);
-
-                (i, k, dsigma_xz)
-            })
-            .collect();
-
-        for (i, k, dsigma_xz) in updates_xz {
-            self.wavefield_current.sigma_xz[[i, k]] += dsigma_xz;
-        }
+        Zip::indexed(sigma_xz.outer_iter_mut()).par_for_each(|i, mut sigma_xz| {
+            if i == nx - 1 {
+                return;
+            }
+            for k in 0..nz - 1 {
+                let dvx_dz = (vx[[i, k + 1]] - vx[[i, k]]) / dz;
+                let dvz_dx = (vz[[i + 1, k]] - vz[[i, k]]) / dx;
+                sigma_xz[k] += dt * materials.mu_xz[[i, k]] * (dvx_dz + dvz_dx);
+            }
+        });
     }
 
+    /// Same as update_velocities, sharing the rows (fixed i) between threads.
     fn update_velocities_parallel(&mut self) {
-        let dx = self.grid.dx;
-        let dz = self.grid.dz;
-        let dt = self.params.dt;
-        let nx = self.grid.nx;
-        let nz = self.grid.nz;
+        let (dx, dz, dt) = (self.grid.dx, self.grid.dz, self.params.dt);
+        let (nx, nz) = (self.grid.nx, self.grid.nz);
+        let materials = &self.materials;
+        let Wavefield { vx, vz, sigma_xx, sigma_zz, sigma_xz } = &mut self.wavefield_current;
+        let (sigma_xx, sigma_zz, sigma_xz) = (&*sigma_xx, &*sigma_zz, &*sigma_xz);
 
-        // Update vx
-        let indices: Vec<(usize, usize)> = (1..nx - 1)
-            .flat_map(|i| (1..nz - 1).map(move |k| (i, k)))
-            .collect();
+        Zip::indexed(vx.outer_iter_mut())
+            .and(vz.outer_iter_mut())
+            .par_for_each(|i, mut vx, mut vz| {
+                if i == 0 || i == nx - 1 {
+                    return;
+                }
+                for k in 1..nz - 1 {
+                    let dsigma_xx_dx = (sigma_xx[[i + 1, k]] - sigma_xx[[i, k]]) / dx;
+                    let dsigma_xz_dz = (sigma_xz[[i, k]] - sigma_xz[[i, k - 1]]) / dz;
+                    vx[k] += dt * (1.0 / materials.rho_vx[[i, k]]) * (dsigma_xx_dx + dsigma_xz_dz);
 
-        let updates_vx: Vec<(usize, usize, f64)> = indices
-            .par_iter()
-            .map(|&(i, k)| {
-                let rho = self.materials.rho_vx[[i, k]];
-
-                let dsigma_xx_dx = (self.wavefield_current.sigma_xx[[i + 1, k]]
-                    - self.wavefield_current.sigma_xx[[i, k]])
-                    / dx;
-                let dsigma_xz_dz = (self.wavefield_current.sigma_xz[[i, k]]
-                    - self.wavefield_current.sigma_xz[[i, k - 1]])
-                    / dz;
-
-                let dvx = dt * (1.0 / rho) * (dsigma_xx_dx + dsigma_xz_dz);
-
-                (i, k, dvx)
-            })
-            .collect();
-
-        for (i, k, dvx) in updates_vx {
-            self.wavefield_current.vx[[i, k]] += dvx;
-        }
-
-        // Update vz
-        let updates_vz: Vec<(usize, usize, f64)> = indices
-            .par_iter()
-            .map(|&(i, k)| {
-                let rho = self.materials.rho_vz[[i, k]];
-
-                let dsigma_xz_dx = (self.wavefield_current.sigma_xz[[i, k]]
-                    - self.wavefield_current.sigma_xz[[i - 1, k]])
-                    / dx;
-                let dsigma_zz_dz = (self.wavefield_current.sigma_zz[[i, k + 1]]
-                    - self.wavefield_current.sigma_zz[[i, k]])
-                    / dz;
-
-                let dvz = dt * (1.0 / rho) * (dsigma_xz_dx + dsigma_zz_dz);
-
-                (i, k, dvz)
-            })
-            .collect();
-
-        for (i, k, dvz) in updates_vz {
-            self.wavefield_current.vz[[i, k]] += dvz;
-        }
+                    let dsigma_xz_dx = (sigma_xz[[i, k]] - sigma_xz[[i - 1, k]]) / dx;
+                    let dsigma_zz_dz = (sigma_zz[[i, k + 1]] - sigma_zz[[i, k]]) / dz;
+                    vz[k] += dt * (1.0 / materials.rho_vz[[i, k]]) * (dsigma_xz_dx + dsigma_zz_dz);
+                }
+            });
     }
 }

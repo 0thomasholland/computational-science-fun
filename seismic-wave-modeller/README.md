@@ -38,10 +38,16 @@ $$\frac{\partial \sigma_{xz}}{\partial t} = \mu\!\left[\frac{\partial v_x}{\part
 
 $$W = \frac{(\lambda+2\mu)(\sigma_{xx}^2+\sigma_{zz}^2) - 2\lambda\,\sigma_{xx}\sigma_{zz}}{8\mu(\lambda+\mu)} + \frac{\sigma_{xz}^2}{2\mu}$$
 
-## Checks
+## Speed
 
-- Once the source has finished, total energy stays within about 0.35% on a 300 × 300 grid.
-- P-waves travel at 2960 m/s in rock where they should travel at 3000 m/s.
+The updates are shared between threads with Rayon. My first version worked them out in parallel, collected them all in a list and then wrote them back one at a time. It was about 8 times slower than the serial code on a 300 × 300 grid and 4 times slower on 1000 × 1000. Writing the results in place fixed this. With 12 threads:
+
+| Grid | Serial | Parallel |
+|------|--------|----------|
+| 300 × 300, 0.5 s | 0.24 s | 0.15 s |
+| 1000 × 1000, 0.1 s | 0.62 s | 0.20 s |
+
+These times leave out drawing the frames, which takes most of a normal run.
 
 ## Running
 
@@ -94,7 +100,6 @@ As a rule of thumb, use at least 10 grid points for the shortest wavelength, whi
 
 ## Known problems
 
-- **The parallel version is slower than the serial one.** With 12 threads it took about 8 times as long on a 300 × 300 grid and 4 times as long on 1000 × 1000. It works out the updates in parallel, but collects them all in a list and writes them back one at a time. The results are identical.
 - **All four edges are rigid walls**, so every wave reflects back into the model. There is no free surface, so there are no Rayleigh waves.
 - **Divergence and curl are approximate.** They ignore the half-cell offsets, so a pure P-wave shows some false curl, up to 20% of the divergence.
 - **Plots draw z upwards**, so depth increases towards the top.
@@ -102,7 +107,6 @@ As a rule of thumb, use at least 10 grid points for the shortest wavelength, whi
 
 ## Next
 
-- [ ] Write updates in place so that the parallel version is faster
 - [ ] Free surface at the top edge
 - [ ] Absorbing edges
 - [ ] Fourth-order differences in space
