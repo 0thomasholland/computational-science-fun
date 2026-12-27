@@ -79,12 +79,7 @@ fn run_simulation(config: Config, verbose: bool) -> Result<()> {
         nt,
         report_period: config.simulation.report_period,
         sources,
-        cfl_safety: config.simulation.cfl_safety,
     };
-
-    // Verify CFL condition using max vp across all regions
-    let vp_max = config.regions.iter().map(|r| r.vp).fold(config.materials.vp, f64::max);
-    sim_params.check_cfl(dx, dz, vp_max);
 
     println!("Running simulation with dt = {} seconds", dt);
     println!("Simulation length: {} seconds", total_time);

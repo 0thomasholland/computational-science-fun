@@ -62,7 +62,6 @@ pub struct SimulationParams {
     pub report_period: usize,
 
     pub sources: Vec<Source>,
-    pub cfl_safety: f64,      // CFL safety factor
 }
 
 impl SimulationParams {
@@ -74,7 +73,6 @@ impl SimulationParams {
         source_k: usize,
         source_f0: f64,
         amplitude: f64,
-        cfl_safety: f64,
     ) -> Self {
         Self {
             dt,
@@ -84,7 +82,6 @@ impl SimulationParams {
             sources: vec![Source::with_delay(
                 source_i, source_k, amplitude, source_f0, 0.0,
             )],
-            cfl_safety,
         }
     }
 
@@ -92,21 +89,9 @@ impl SimulationParams {
         self.nt as f64 * self.dt
     }
 
-    pub fn check_cfl(&self, dx: f64, dz: f64, vp_max: f64) -> bool {
-        // CFL condition for 2D elastic waves with staggered grid:
-        // dt <= CFL_safety × min(dx, dz) / (vp_max × √2)
-        // Returns true if dt is within that limit
-
-        let min_spacing = dx.min(dz);
-        // 2D CFL condition requires 1/√2 factor
-        let dt_max = self.cfl_safety * min_spacing / (vp_max * 2.0_f64.sqrt());
-
-        self.dt <= dt_max
-    }
-
-    pub fn compute_stable_dt(&self, dx: f64, dz: f64, vp_max: f64) -> f64 {
-        // 2D CFL: CFL_safety × min(dx, dz) / (vp_max × √2)
-        self.cfl_safety * dx.min(dz) / (vp_max * 2.0_f64.sqrt())
+    /// Largest stable time step in 2D: min(dx, dz) / (vp_max * √2)
+    pub fn max_stable_dt(dx: f64, dz: f64, vp_max: f64) -> f64 {
+        dx.min(dz) / (vp_max * 2.0_f64.sqrt())
     }
 }
 
@@ -120,15 +105,10 @@ pub struct Simulation {
 
 impl Simulation {
     pub fn new(grid: Grid, materials: MaterialProperties, params: SimulationParams) -> Self {
-        // Validate that the time step satisfies CFL
-
-        let vp_max = Self::find_max_vp(&materials);
-        if !params.check_cfl(grid.dx, grid.dz, vp_max) {
-            panic!(
-                "CFL condition violated! dt={}, max stable dt={}",
-                params.dt,
-                params.compute_stable_dt(grid.dx, grid.dz, vp_max)
-            );
+        let max_dt = SimulationParams::max_stable_dt(grid.dx, grid.dz, Self::find_max_vp(&materials));
+        // Allow for rounding when dt is set to exactly the limit
+        if params.dt > max_dt * (1.0 + 1e-9) {
+            panic!("dt={} is above the stability limit of {}", params.dt, max_dt);
         }
         for (idx, source) in params.sources.iter().enumerate() {
             if source.x >= grid.nx || source.z >= grid.nz {

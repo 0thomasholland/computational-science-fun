@@ -21,7 +21,6 @@ fn simulation(n: usize, source: (usize, usize), total_time: f64, layered: bool) 
             nt: (total_time / dt).ceil() as usize,
             report_period: 100,
             sources: vec![Source::new(source.0, source.1, 25.0, 20.0)],
-            cfl_safety: 0.5,
         },
     )
 }
