@@ -45,9 +45,9 @@ impl MaterialConfig {
                 self.rho
             ));
         }
-        if self.vs > self.vp {
+        if self.vs >= self.vp {
             return Err(anyhow!(
-                "S-wave velocity must be less than P-wave velocity (vs={} > vp={})",
+                "S-wave velocity must be less than P-wave velocity (vs={}, vp={})",
                 self.vs,
                 self.vp
             ));
@@ -78,9 +78,9 @@ impl RegionConfig {
                 self.vp, self.vs, self.rho
             ));
         }
-        if self.vs > self.vp {
+        if self.vs >= self.vp {
             return Err(anyhow!(
-                "Region S-wave velocity must be less than P-wave velocity (vs={} > vp={})",
+                "Region S-wave velocity must be less than P-wave velocity (vs={}, vp={})",
                 self.vs, self.vp
             ));
         }
