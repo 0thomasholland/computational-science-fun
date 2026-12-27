@@ -124,6 +124,9 @@ impl SimulationConfig {
         if self.total_time <= 0.0 {
             return Err(anyhow!("total_time must be positive, got {}", self.total_time));
         }
+        if self.report_period == 0 {
+            return Err(anyhow!("report_period must be at least 1"));
+        }
         if self.cfl_safety <= 0.0 || self.cfl_safety > 1.0 {
             return Err(anyhow!(
                 "cfl_safety must be in (0, 1], got {}",
@@ -198,9 +201,9 @@ pub struct VisualizationConfig {
     #[serde(default)]
     pub iteration: i64,
     #[serde(default = "default_image_width")]
-    pub image_width: usize,
+    pub image_width: u32,
     #[serde(default = "default_image_height")]
-    pub image_height: usize,
+    pub image_height: u32,
 }
 
 fn default_video_length() -> f64 {
@@ -215,11 +218,11 @@ fn default_field() -> String {
     "vmag".to_string()
 }
 
-fn default_image_width() -> usize {
+fn default_image_width() -> u32 {
     1200
 }
 
-fn default_image_height() -> usize {
+fn default_image_height() -> u32 {
     1000
 }
 
@@ -346,8 +349,8 @@ impl Config {
             }
         }
         println!(
-            "Visualization: {} at {} FPS for {} s, field={}",
-            self.visualization.image_width, self.visualization.fps, self.visualization.video_length, self.visualization.field
+            "Visualization: {}x{} at {} FPS for {} s, field={}",
+            self.visualization.image_width, self.visualization.image_height, self.visualization.fps, self.visualization.video_length, self.visualization.field
         );
         println!("================================");
     }

@@ -102,7 +102,12 @@ fn run_simulation(config: Config, verbose: bool) -> Result<()> {
         println!("Visualization step rate: {} steps per frame", step_rate);
     }
 
-    sim.run_with_visualisation(step_rate, &config.visualization.field, config.visualization.iteration);
+    sim.run_with_visualisation(
+        step_rate,
+        &config.visualization.field,
+        config.visualization.iteration,
+        (config.visualization.image_width, config.visualization.image_height),
+    );
 
     Ok(())
 }

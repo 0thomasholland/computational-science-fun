@@ -514,6 +514,7 @@ impl Simulation {
         visualise_interval: usize,
         field: &str, // "vx", "vz", "vmag", "divergence", "curl"
         iteration: i64,
+        (width, height): (u32, u32),
     ) {
         println!("Starting simulation with visualisation...");
         println!("Grid: {}x{}", self.grid.nx, self.grid.nz);
@@ -522,7 +523,7 @@ impl Simulation {
         println!("Visualising '{}' every {} steps", field, visualise_interval);
         let output_directory = vec!["output".to_string(), iteration.to_string()].join("/");
         let visualiser =
-            WavefieldVisualiser::new(&output_directory, 1200, 1000, self.grid.dx, self.grid.dz);
+            WavefieldVisualiser::new(&output_directory, width, height, self.grid.dx, self.grid.dz);
 
         self.visualise_field(&visualiser, field);
         self.report_energy();
@@ -534,8 +535,7 @@ impl Simulation {
                 self.visualise_field(&visualiser, field);
             }
 
-            // Print progress and energy every 100 steps
-            if self.current_timestep % 100 == 0 {
+            if self.current_timestep % self.params.report_period == 0 {
                 println!(
                     "Step {}/{} (t={:.4}s)",
                     self.current_timestep,

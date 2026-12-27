@@ -27,7 +27,7 @@ rho = 2700.0
 # Ricker peak at t0=1.2/f=0.06 s; wave crosses 5 km domain in ~1.7 s
 total_time = 2.0
 
-# Not used yet: progress is always printed every 100 steps
+# Print progress and energy every N steps
 report_period = 100
 
 # CFL safety factor (must be in range 0 < cfl_safety <= 1)
@@ -81,6 +81,6 @@ field = "vmag"
 # Use with --iteration CLI flag to override
 iteration = 9
 
-# Not used yet: frames are always 1200x1000
+# Frame size (pixels)
 image_width = 1200
 image_height = 1000

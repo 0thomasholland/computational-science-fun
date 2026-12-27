@@ -34,7 +34,7 @@ $$\frac{\partial \sigma_{xz}}{\partial t} = \mu\!\left[\frac{\partial v_x}{\part
 
 **Materials** can vary across the grid. Density is averaged arithmetically onto the velocity points, and μ harmonically onto the σxz points.
 
-**Energy** is printed every 100 steps as a check. The potential part is calculated from the stresses:
+**Energy** is printed every `report_period` steps as a check. The potential part is calculated from the stresses:
 
 $$W = \frac{(\lambda+2\mu)(\sigma_{xx}^2+\sigma_{zz}^2) - 2\lambda\,\sigma_{xx}\sigma_{zz}}{8\mu(\lambda+\mu)} + \frac{\sigma_{xz}^2}{2\mu}$$
 
@@ -114,7 +114,6 @@ As a rule of thumb, use at least 10 grid points for the shortest wavelength, whi
 - **All four edges are rigid walls**, so every wave reflects back into the model. There is no free surface, so there are no Rayleigh waves.
 - **Divergence and curl are approximate.** They ignore the half-cell offsets, so a pure P-wave shows some false curl, up to 20% of the divergence.
 - **Plots draw z upwards**, so depth increases towards the top.
-- **`image_width`, `image_height` and `report_period` have no effect.**
 
 ## Next
 
