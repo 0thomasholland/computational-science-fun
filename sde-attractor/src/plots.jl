@@ -25,7 +25,7 @@ function plot_phase_portrait(ax, x, y, params; jump_log=nothing)
     end
 
     n_jumps = isnothing(jump_log) ? 0 : length(jump_log)
-    title_str = n_jumps > 0 ? "Phase portrait  [$n_jumps crossings]" : "Phase portrait"
+    title_str = n_jumps > 0 ? "Phase portrait  [$n_jumps transitions]" : "Phase portrait"
     ax.aspect = DataAspect()
     ax.xlabel = "x"
     ax.ylabel = "y"
@@ -60,7 +60,7 @@ end
 """
     plot_xy_timeseries(ax_x, ax_y, t, x, y; jump_log=nothing)
 
-Draw x(t) and y(t) on separate axes with optional crossing markers.
+Draw x(t) and y(t) on separate axes with optional transition markers.
 """
 function plot_xy_timeseries(ax_x, ax_y, t, x, y; jump_log=nothing)
     lines!(ax_x, t, x; color=:black, linewidth=0.5)

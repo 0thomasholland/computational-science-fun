@@ -1,4 +1,4 @@
-# system.jl: SDE definition in Cartesian coordinates, parameter struct, and callbacks.
+# system.jl: SDE definition in Cartesian coordinates, parameter struct, and transitions.
 
 using DifferentialEquations
 
@@ -107,51 +107,27 @@ function make_problem(p::SDEParams)
 end
 
 """
-    saddle_callback(p)
+    find_transitions(t, x, y, p; near=0.1)
 
-Return a `ContinuousCallback` that fires when the system crosses the equidistant
-surface between the two cycles: `d1² - d2² = 0` (i.e. |d1| = |d2|).
+List the times at which the path first comes within `near` of one cycle after
+being within `near` of the other. Noise makes the path cross the midpoint many
+times on the way, so those crossings are not counted.
 
-The condition is negative when closer to cycle 1 and positive when closer to
-cycle 2. For concentric cycles the surface is the circle midway between them.
-
-Each crossing appends `(time, direction)` to the returned `jump_log`:
-  +1 → cycle 1 → cycle 2
-  -1 → cycle 2 → cycle 1
-The direction is inferred from the drift, not from the side crossed to, so with
-noise it is often wrong.
+Each entry is `(time, direction)`:
+  +1 → cycle 1 to cycle 2
+  -1 → cycle 2 to cycle 1
 """
-function saddle_callback(p::SDEParams)
-    jump_log = NamedTuple{(:time, :direction), Tuple{Float64,Int}}[]
+function find_transitions(t, x, y, p::SDEParams; near=0.1)
+    transitions = NamedTuple{(:time, :direction), Tuple{Float64,Int}}[]
+    current = 0   # 1 or 2 once the path has reached a cycle
 
-    function condition(u, t, integrator)
-        x, y = u[1], u[2]
-        ρ1 = sqrt((x - p.cx1)^2 + (y - p.cy1)^2)
-        ρ2 = sqrt((x - p.cx2)^2 + (y - p.cy2)^2)
-        return (ρ1 - p.R1)^2 - (ρ2 - p.R2)^2
+    for i in eachindex(t, x, y)
+        d1, d2, _, _ = _dists(x[i], y[i], p)
+        reached = abs(d1) < near ? 1 : abs(d2) < near ? 2 : current
+        if current != 0 && reached != current
+            push!(transitions, (time=t[i], direction=reached - current))
+        end
+        current = reached
     end
-
-    function affect!(integrator)
-        x, y = integrator.u[1], integrator.u[2]
-        du_tmp = zeros(2)
-        drift!(du_tmp, integrator.u, integrator.p, integrator.t)
-
-        ρ1 = sqrt((x - p.cx1)^2 + (y - p.cy1)^2)
-        ρ2 = sqrt((x - p.cx2)^2 + (y - p.cy2)^2)
-        d1 = ρ1 - p.R1;  d2 = ρ2 - p.R2
-
-        inv_ρ1 = ρ1 < 1e-8 ? 0.0 : 1.0 / ρ1
-        inv_ρ2 = ρ2 < 1e-8 ? 0.0 : 1.0 / ρ2
-
-        dd1dt = ((x - p.cx1) * du_tmp[1] + (y - p.cy1) * du_tmp[2]) * inv_ρ1
-        dd2dt = ((x - p.cx2) * du_tmp[1] + (y - p.cy2) * du_tmp[2]) * inv_ρ2
-
-        # d/dt (d1² - d2²) = 2 d1 ḋ1 - 2 d2 ḋ2
-        dcond_dt = 2 * d1 * dd1dt - 2 * d2 * dd2dt
-        dir = dcond_dt ≥ 0 ? 1 : -1
-        push!(jump_log, (time=integrator.t, direction=dir))
-    end
-
-    cb = ContinuousCallback(condition, affect!)
-    return cb, jump_log
+    return transitions
 end

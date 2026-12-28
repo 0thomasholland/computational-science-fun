@@ -10,7 +10,7 @@ The probability density from the Fokker–Planck solver, from t = 0 to 12. It st
 
 ![A single trajectory from the SDE solver](https://media.githubusercontent.com/media/0thomasholland/computational-science-fun/refs/heads/main/sde-attractor/runs/run_013/figure.png)
 
-One trajectory over 200 time units, coloured by time. The long straight spikes away from the circles are probably numerical errors, not part of the physics (see [Known problems](#known-problems)).
+One trajectory over 200 time units, coloured by time. Dotted lines mark each move from one circle to the other.
 
 ## Equations
 
@@ -86,7 +86,7 @@ Parameters are set at the top of `run.jl` and `sde_push.jl`, and snapshot times 
 | File | Contents |
 |------|----------|
 | `src/potential.jl` | Potential, gradient and barrier |
-| `src/system.jl` | Parameters, drift, noise and crossing detection |
+| `src/system.jl` | Parameters, drift, noise and transition detection |
 | `src/plots.jl` | Trajectory figure |
 | `src/io.jl` | Saving and loading runs |
 
@@ -96,7 +96,6 @@ Runs 1–6 use concentric circles. Run 7 switches to signed distances, run 8 mov
 
 ## Known problems
 
-- **Crossing directions are unreliable.** The code works out the direction from the drift instead of from which side the path crossed to, and gets about half wrong. Noise near the boundary also logs many crossings that are not full transitions.
 - **The printed Kramers estimate is too small.** The code uses $\exp(\Delta V/\sigma^2)$, without the factor of 2 or the constant $C$. It prints 1.56 for the default settings, while simulations gave a mean of about 20.
 - **The density is too spread out.** Upwind advection smears it, which makes the rings about a third too wide on this grid.
 - **`mass_partition.png` draws cycle 1 in white on a white background.**

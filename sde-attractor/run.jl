@@ -49,12 +49,11 @@ end
 
 # %% Solve
 prob = make_problem(p)
-cb, jump_log = saddle_callback(p)
 
 solver_map = Dict(:EM => EM(), :SOSRA => SOSRA())
 # Fixed steps: at the default tolerances the adaptive solver takes steps large
 # enough to throw the path far from the cycles
-sol = solve(prob, solver_map[p.solver]; dt=p.dt, adaptive=false, callback=cb, saveat=p.dt, maxiters=Int(1e8))
+sol = solve(prob, solver_map[p.solver]; dt=p.dt, adaptive=false, saveat=p.dt, maxiters=Int(1e8))
 
 # Extract to plain Float32 arrays immediately, then free the solution object.
 # Float32 halves memory vs Float64 with no visible difference in plots.
@@ -64,7 +63,8 @@ y = Float32.(sol[2, :])
 sol = nothing   # allow GC to reclaim the DiffEq solution object
 GC.gc()
 
-println("Integration complete. Steps saved: $(length(t)). Crossings: $(length(jump_log)).")
+jump_log = find_transitions(t, x, y, p)
+println("Integration complete. Steps saved: $(length(t)). Transitions: $(length(jump_log)).")
 
 # %% Save and plot
 BASE_DIR = joinpath(@__DIR__, "runs")
