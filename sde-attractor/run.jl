@@ -34,14 +34,17 @@ let
     println("  maxima : ", [(round(x; sigdigits=4), round(y; sigdigits=4)) for (x,y) in ext.maxima])
     println("  barrier: ", round(barrier_height(p); sigdigits=4))
 
-    # Plot V(x,0) along a 1D slice through the origin for a quick visual check
-    xs = range(-p.R2 - 1, p.R2 + 1; length=400)
-    vs = [V(x, 0.0, p) for x in xs]
+    # Plot V along the line through both centres (or the x axis if they are the same)
+    D = hypot(p.cx2 - p.cx1, p.cy2 - p.cy1)
+    ex, ey = D < 1e-8 ? (1.0, 0.0) : ((p.cx2 - p.cx1) / D, (p.cy2 - p.cy1) / D)
+    s = range(-p.R1 - 0.5, D + p.R2 + 0.5; length=1000)
     fig_v = Figure(size=(600, 350))
-    ax = Axis(fig_v[1, 1]; xlabel="x  (y=0 slice)", ylabel="V(x,0)", title="Potential slice")
-    lines!(ax, collect(xs), vs; color=:black)
+    ax = Axis(fig_v[1, 1]; xlabel="Distance from the centre of cycle 1", ylabel="V",
+              title="Potential along the line through both centres",
+              limits=(nothing, (0, 5 * p.barrier)))
+    lines!(ax, s, [V(p.cx1 + d * ex, p.cy1 + d * ey, p) for d in s]; color=:black)
     vlines!(ax, [-p.R1, p.R1]; color=:dodgerblue, linestyle=:dash, label="cycle 1")
-    vlines!(ax, [-p.R2, p.R2]; color=:crimson,    linestyle=:dash, label="cycle 2")
+    vlines!(ax, [D - p.R2, D + p.R2]; color=:crimson, linestyle=:dash, label="cycle 2")
     axislegend(ax; position=:rt, framevisible=false)
     save(joinpath(@__DIR__, "potential_check.png"), fig_v)
     println("Potential slice saved to potential_check.png")

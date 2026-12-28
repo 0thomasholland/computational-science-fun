@@ -9,8 +9,6 @@ using CairoMakie
 Trajectory, with both limit cycles as dashed circles.
 """
 function plot_phase_portrait(ax, x, y, params; jump_log=nothing)
-    n = length(x)
-    t_norm = collect(range(0f0, 1f0; length=n))
     lines!(ax, x, y;  linewidth=0.5)
 
     θ = range(0, 2π; length=300)

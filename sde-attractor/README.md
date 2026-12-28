@@ -96,5 +96,4 @@ Runs 1–6 use concentric circles. Run 7 switches to signed distances, run 8 mov
 
 ## Known problems
 
-- **`mass_partition.png` draws cycle 1 in white on a white background.**
 - **Video export can fail on Apple silicon.** In one test, macOS killed the bundled ffmpeg. The frames are still saved.

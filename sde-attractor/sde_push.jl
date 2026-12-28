@@ -113,8 +113,8 @@ function plot_mass_partition(ts, m1, m2, run_dir::AbstractString, p::SDEParams)
         ylabel="mass fraction",
         title="Basin mass partitioning  (divide: y = $y_divide)",
     )
-    lines!(ax, ts, m1, color=:white, linewidth=2, label="cycle 1 (y < $y_divide)")
-    lines!(ax, ts, m2, color=:cyan, linewidth=2, label="cycle 2 (y ≥ $y_divide)")
+    lines!(ax, ts, m1, color=:dodgerblue, linewidth=2, label="cycle 1 (y < $y_divide)")
+    lines!(ax, ts, m2, color=:crimson, linewidth=2, label="cycle 2 (y ≥ $y_divide)")
     axislegend(ax, position=:rt, framecolor=:grey)
     path = joinpath(run_dir, "mass_partition.png")
     save(path, fig)
