@@ -79,7 +79,7 @@ Parameters are set at the top of `run.jl` and `sde_push.jl`, and snapshot times 
 | `barrier` | Height of the potential at the saddle |
 | `ω1, ω2` | Angular velocity on each cycle, anticlockwise if positive |
 | `σ` | Noise amplitude |
-| `tspan, u0, solver, dt` | Time range, starting point, solver and first time step |
+| `tspan, u0, solver, dt` | Time range, starting point, solver and time step |
 
 ### Files
 
@@ -96,7 +96,6 @@ Runs 1–6 use concentric circles. Run 7 switches to signed distances, run 8 mov
 
 ## Known problems
 
-- **Trajectory steps are too large.** `dt` only sets the first step. The adaptive solver then takes steps of about 10⁻³, and the path can jump far from the circles. Limiting the step to 10⁻⁴ removes the jumps. `run_013` needs to be run again with this fixed.
 - **Crossing directions are unreliable.** The code works out the direction from the drift instead of from which side the path crossed to, and gets about half wrong. Noise near the boundary also logs many crossings that are not full transitions.
 - **The printed Kramers estimate is too small.** The code uses $\exp(\Delta V/\sigma^2)$, without the factor of 2 or the constant $C$. It prints 1.56 for the default settings, while simulations gave a mean of about 20.
 - **The density is too spread out.** Upwind advection smears it, which makes the rings about a third too wide on this grid.

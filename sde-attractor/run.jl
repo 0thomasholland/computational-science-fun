@@ -21,10 +21,8 @@ p = SDEParams(
     tspan   = (0.0, 200.0),
     u0      = [1.0, 0.0],
     solver  = :SOSRA,
-    dt      = 1e-5,
+    dt      = 1e-4,
 )
-
-save_at_n = p.dt * 10
 
 println("Kramers estimate of mean first passage time: ", round(kramers_estimate(p); sigdigits=3))
 
@@ -54,7 +52,9 @@ prob = make_problem(p)
 cb, jump_log = saddle_callback(p)
 
 solver_map = Dict(:EM => EM(), :SOSRA => SOSRA())
-sol = solve(prob, solver_map[p.solver]; dt=p.dt, callback=cb, saveat=save_at_n, maxiters=Int(1e8))
+# Fixed steps: at the default tolerances the adaptive solver takes steps large
+# enough to throw the path far from the cycles
+sol = solve(prob, solver_map[p.solver]; dt=p.dt, adaptive=false, callback=cb, saveat=p.dt, maxiters=Int(1e8))
 
 # Extract to plain Float32 arrays immediately, then free the solution object.
 # Float32 halves memory vs Float64 with no visible difference in plots.
