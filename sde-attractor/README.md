@@ -42,7 +42,7 @@ The density $\rho(x, y, t)$ of the same system follows the Fokker–Planck equat
 
 $$\frac{\partial \rho}{\partial t} = -\nabla \cdot (f \rho) + \frac{\sigma^2}{2} \nabla^2 \rho$$
 
-This is solved on a 120 × 220 grid with upwind advection, central differences for diffusion and RK4 in time.
+This is solved on a 120 × 220 grid with RK4 in time. The rings are thinner than one grid cell, and plain upwind differences made them a third too wide. The flux between cells now uses the Scharfetter–Gummel scheme, which is exact for a constant drift across the face. Nothing flows out through the edges of the grid, so the total stays at 1.
 
 ### Crossing times
 
@@ -96,6 +96,5 @@ Runs 1–6 use concentric circles. Run 7 switches to signed distances, run 8 mov
 
 ## Known problems
 
-- **The density is too spread out.** Upwind advection smears it, which makes the rings about a third too wide on this grid.
 - **`mass_partition.png` draws cycle 1 in white on a white background.**
 - **Video export can fail on Apple silicon.** In one test, macOS killed the bundled ffmpeg. The frames are still saved.

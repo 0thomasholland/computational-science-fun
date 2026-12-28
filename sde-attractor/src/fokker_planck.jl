@@ -57,52 +57,70 @@ function initial_pdf(xs, ys, g::FPGrid)
     return ρ
 end
 
+# Fluxes between cells
+
+bernoulli(z) = abs(z) < 1e-8 ? 1 - z / 2 : z / expm1(z)
+
+"""
+    face_weights(F, h, D, dim)
+
+Scharfetter–Gummel weights for the faces between neighbouring cells along `dim`,
+where `D` is σ²/2. The flux through a face is
+
+    flux = out * ρ[i] - back * ρ[i+1]
+
+This is the exact steady flux for a constant drift across the face. It stays accurate
+when the drift is strong enough to make the density change a lot within one cell,
+which it does on the thin rings around the cycles.
+"""
+function face_weights(F, h, D, dim)
+    n = size(F, dim)
+    v = (selectdim(F, dim, 1:n-1) .+ selectdim(F, dim, 2:n)) ./ 2
+    return D / h .* bernoulli.(-v .* h ./ D), D / h .* bernoulli.(v .* h ./ D)
+end
+
 # Fokker-Planck RHS
 
-function fp_rhs!(dρ, ρ, Fx, Fy, dx, dy, σ²_half, nx, ny)
-    dρ .= 0.0
-    inv_dx = 1.0 / dx
-    inv_dy = 1.0 / dy
-    inv_dx2 = inv_dx^2
-    inv_dy2 = inv_dy^2
-    # Conservative upwind: discretise -∂(Fx·ρ)/∂x - ∂(Fy·ρ)/∂y via donor-cell fluxes.
-    # Internal fluxes cancel between neighbours → mass exactly conserved in the interior.
-    Threads.@threads for j in 2:ny-1
-        @inbounds for i in 2:nx-1
-            flux_xR = Fx[i, j] >= 0.0 ? Fx[i, j] * ρ[i, j] : Fx[i+1, j] * ρ[i+1, j]
-            flux_xL = Fx[i-1, j] >= 0.0 ? Fx[i-1, j] * ρ[i-1, j] : Fx[i, j] * ρ[i, j]
-            flux_yT = Fy[i, j] >= 0.0 ? Fy[i, j] * ρ[i, j] : Fy[i, j+1] * ρ[i, j+1]
-            flux_yB = Fy[i, j-1] >= 0.0 ? Fy[i, j-1] * ρ[i, j-1] : Fy[i, j] * ρ[i, j]
-
-            diff = σ²_half * (
-                (ρ[i+1, j] - 2ρ[i, j] + ρ[i-1, j]) * inv_dx2 +
-                (ρ[i, j+1] - 2ρ[i, j] + ρ[i, j-1]) * inv_dy2
-            )
-
-            dρ[i, j] = -(flux_xR - flux_xL) * inv_dx - (flux_yT - flux_yB) * inv_dy + diff
+# What leaves one cell enters its neighbour, and nothing crosses the edges of the
+# grid, so the total probability stays constant.
+function fp_rhs!(dρ, ρ, weights, dx, dy)
+    x_out, x_back, y_out, y_back = weights
+    nx, ny = size(ρ)
+    Threads.@threads for j in 1:ny
+        @inbounds for i in 1:nx
+            right = i < nx ? x_out[i, j] * ρ[i, j] - x_back[i, j] * ρ[i+1, j] : 0.0
+            left = i > 1 ? x_out[i-1, j] * ρ[i-1, j] - x_back[i-1, j] * ρ[i, j] : 0.0
+            top = j < ny ? y_out[i, j] * ρ[i, j] - y_back[i, j] * ρ[i, j+1] : 0.0
+            bottom = j > 1 ? y_out[i, j-1] * ρ[i, j-1] - y_back[i, j-1] * ρ[i, j] : 0.0
+            dρ[i, j] = -(right - left) / dx - (top - bottom) / dy
         end
     end
 end
 
-function cfl_dt(Fx, Fy, dx, dy, σ; safety=0.4)
-    max_fx = maximum(abs.(Fx))
-    max_fy = maximum(abs.(Fy))
-    dt_adv = safety / (max_fx / dx + max_fy / dy)
-    dt_diff = safety * min(dx, dy)^2 / σ^2
-    return min(dt_adv, dt_diff)
+"""
+Time step at which no cell can lose more than `safety` of its contents in one step.
+"""
+function stable_dt(weights, dx, dy, nx, ny; safety=0.9)
+    x_out, x_back, y_out, y_back = weights
+    loss = zeros(nx, ny)
+    loss[1:end-1, :] .+= x_out ./ dx
+    loss[2:end, :] .+= x_back ./ dx
+    loss[:, 1:end-1] .+= y_out ./ dy
+    loss[:, 2:end] .+= y_back ./ dy
+    return safety / maximum(loss)
 end
 
-function rk4_step!(ρ, Fx, Fy, dx, dy, σ²_half, nx, ny, dt, k1, k2, k3, k4, ρ_tmp)
-    fp_rhs!(k1, ρ, Fx, Fy, dx, dy, σ²_half, nx, ny)
+function rk4_step!(ρ, weights, dx, dy, dt, k1, k2, k3, k4, ρ_tmp)
+    fp_rhs!(k1, ρ, weights, dx, dy)
 
     @. ρ_tmp = ρ + (dt / 2) * k1
-    fp_rhs!(k2, ρ_tmp, Fx, Fy, dx, dy, σ²_half, nx, ny)
+    fp_rhs!(k2, ρ_tmp, weights, dx, dy)
 
     @. ρ_tmp = ρ + (dt / 2) * k2
-    fp_rhs!(k3, ρ_tmp, Fx, Fy, dx, dy, σ²_half, nx, ny)
+    fp_rhs!(k3, ρ_tmp, weights, dx, dy)
 
     @. ρ_tmp = ρ + dt * k3
-    fp_rhs!(k4, ρ_tmp, Fx, Fy, dx, dy, σ²_half, nx, ny)
+    fp_rhs!(k4, ρ_tmp, weights, dx, dy)
 
     @. ρ += (dt / 6) * (k1 + 2k2 + 2k3 + k4)
 end
@@ -119,8 +137,15 @@ function solve_fp(checkpoints::AbstractVector{Float64}, g::FPGrid, p::SDEParams;
     on_snapshot=nothing)
     xs, ys, dx, dy, Fx, Fy = build_grid(g, p)
     ρ = initial_pdf(xs, ys, g)
-    σ²_half = p.σ^2 / 2
-    dt = cfl_dt(Fx, Fy, dx, dy, p.σ)
+    D = p.σ^2 / 2
+    weights = (face_weights(Fx, dx, D, 1)..., face_weights(Fy, dy, D, 2)...)
+    dt = stable_dt(weights, dx, dy, g.nx, g.ny)
+
+    # Far from the cycles the density is vanishingly small, and arithmetic on
+    # subnormal numbers is slow. Treat them as zero.
+    Threads.@threads :static for _ in 1:Threads.nthreads()
+        set_zero_subnormals(true)
+    end
 
     k1 = similar(ρ)
     k2 = similar(ρ)
@@ -134,7 +159,7 @@ function solve_fp(checkpoints::AbstractVector{Float64}, g::FPGrid, p::SDEParams;
     for target in checkpoints
         while t < target
             dt_actual = min(dt, target - t)
-            rk4_step!(ρ, Fx, Fy, dx, dy, σ²_half, g.nx, g.ny, dt_actual, k1, k2, k3, k4, ρ_tmp)
+            rk4_step!(ρ, weights, dx, dy, dt_actual, k1, k2, k3, k4, ρ_tmp)
             t += dt_actual
             steps += 1
         end
