@@ -54,7 +54,7 @@ where $C$ depends on the shape of the potential. The code prints only the expone
 
 ## Running
 
-Julia 1.13 is the version in the manifest. Install the packages once:
+Julia 1.13 is the version in the manifest. The videos need `ffmpeg`. Install the packages once:
 
 ```bash
 julia --project -e 'using Pkg; Pkg.instantiate()'
@@ -65,7 +65,7 @@ julia --project -e 'using Pkg; Pkg.instantiate()'
 | `julia --project run.jl` | Solves one trajectory and saves the data and figure in `runs/run_NNN/` |
 | `julia --project -t auto sde_push.jl` | Solves the Fokker–Planck equation and saves frames, `mass_partition.png` and `density.mp4` in `fp_runs/run_NNN/` |
 | `julia --project replot.jl 3` | Redraws the figure for run 3 |
-| `julia --project make_video.jl` | Rebuilds the video for the run named in the file |
+| `julia make_video.jl 2` | Rebuilds the video for density run 2 |
 | `julia --project vector_field.jl` | Plots the drift as arrows |
 
 Parameters are set at the top of `run.jl` and `sde_push.jl`, and snapshot times in `t_ends`. The files have `# %%` markers, so `run.jl` can also be run block by block in VS Code. Trajectory data (`.jld2`) is not in the repository, so `replot.jl` only works on runs you have made yourself.
@@ -93,7 +93,3 @@ Parameters are set at the top of `run.jl` and `sde_push.jl`, and snapshot times 
 ## Runs
 
 Runs 1–6 use concentric circles. Run 7 switches to signed distances, run 8 moves the circles apart, and runs 12 and 13 plot $d_1 - d_2$ to show which cycle the system is on.
-
-## Known problems
-
-- **Video export can fail on Apple silicon.** In one test, macOS killed the bundled ffmpeg. The frames are still saved.

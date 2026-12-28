@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "a7e05d1b4e77dbf8c9a7b54811c42ec011557551"
+project_hash = "f282cc5a8783f013a6265649bb612753b87e0464"
 
 [[deps.ADTypes]]
 git-tree-sha1 = "f7304359109c768cf32dc5fa2d371565bb63b68a"
@@ -736,7 +736,7 @@ uuid = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
 version = "1.7.0"
 
 [[deps.DualLimitCycle]]
-deps = ["CairoMakie", "Dates", "DifferentialEquations", "FFMPEG_jll", "JLD2", "StochasticDiffEq"]
+deps = ["CairoMakie", "Dates", "DifferentialEquations", "JLD2", "StochasticDiffEq"]
 path = "."
 uuid = "a1b2c3d4-0000-0000-0000-000000000001"
 version = "0.0.0"

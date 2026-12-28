@@ -1,35 +1,20 @@
-using Pkg; Pkg.activate(@__DIR__)
-using FFMPEG_jll
+# Join the snapshots of a Fokker–Planck run into density.mp4, using ffmpeg.
+# sde_push.jl calls this. To redo it for run 2: julia make_video.jl 2
 
-# Config
+function make_video(run_dir::AbstractString; fps=10)
+    times = [parse(Float64, m[1]) for m in match.(r"^(\d+\.\d+)\.png$", readdir(run_dir)) if m !== nothing]
+    isempty(times) && error("No snapshots found in $run_dir")
 
-RUN = "run_002"          # run to assemble
-FPS = 10
-
-# Run
-
-run_dir = joinpath(@__DIR__, "fp_runs", RUN)
-isdir(run_dir) || error("Directory not found: $run_dir")
-
-pngs = filter(readdir(run_dir, join=true)) do f
-    endswith(f, ".png") && tryparse(Float64, splitext(basename(f))[1]) !== nothing
-end
-isempty(pngs) && error("No snapshot PNGs found in $run_dir")
-sort!(pngs, by = f -> parse(Float64, splitext(basename(f))[1]))
-
-println("Found $(length(pngs)) frames in $run_dir")
-
-list_path = joinpath(run_dir, "frames.txt")
-open(list_path, "w") do io
-    for p in pngs
-        println(io, "file '$(abspath(p))'")
-        println(io, "duration $(1/FPS)")
-    end
+    list = joinpath(run_dir, "frames.txt")
+    write(list, join("file '$t.png'\nduration $(1 / fps)\n" for t in sort(times)))
+    video = joinpath(run_dir, "density.mp4")
+    run(`ffmpeg -loglevel error -y -f concat -i $list
+        -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p $video`)
+    rm(list)
+    println("Video saved → ", video)
 end
 
-out_path = joinpath(run_dir, "density.mp4")
-run(`$(FFMPEG_jll.ffmpeg()) -y -f concat -safe 0 -i $list_path
-    -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2"
-    -c:v libx264 -pix_fmt yuv420p $out_path`)
-rm(list_path)
-println("Video saved → ", out_path)
+if abspath(PROGRAM_FILE) == @__FILE__
+    isempty(ARGS) && error("Give a run number, for example: julia make_video.jl 2")
+    make_video(joinpath(@__DIR__, "fp_runs", "run_" * lpad(ARGS[1], 3, '0')))
+end

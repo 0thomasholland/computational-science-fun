@@ -5,7 +5,6 @@ using Pkg;
 Pkg.activate(@__DIR__);
 using DualLimitCycle
 using CairoMakie
-using FFMPEG_jll
 
 
 # Snapshot times
@@ -77,32 +76,6 @@ function fp_run_dir(base_dir::AbstractString)
     return dir
 end
 
-# Video
-
-function make_video(run_dir::AbstractString; fps::Int=10)
-    pngs = filter(readdir(run_dir, join=true)) do f
-        endswith(f, ".png") && tryparse(Float64, splitext(basename(f))[1]) !== nothing
-    end
-    isempty(pngs) && error("No PNGs found in $run_dir")
-    sort!(pngs, by=f -> parse(Float64, splitext(basename(f))[1]))
-
-    list_path = joinpath(run_dir, "frames.txt")
-    open(list_path, "w") do io
-        for p in pngs
-            println(io, "file '$(abspath(p))'")
-            println(io, "duration $(1/fps)")
-        end
-    end
-
-    out_path = joinpath(run_dir, "density.mp4")
-    run(`$(FFMPEG_jll.ffmpeg()) -y -f concat -safe 0 -i $list_path
-        -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2"
-        -c:v libx264 -pix_fmt yuv420p $out_path`)
-    rm(list_path)
-    println("Video saved → ", out_path)
-    return out_path
-end
-
 # Mass partition plot
 
 function plot_mass_partition(ts, m1, m2, run_dir::AbstractString, p::SDEParams)
@@ -160,4 +133,5 @@ foreach(wait, plot_tasks)
 
 plot_mass_partition(mass_times, mass1_arr, mass2_arr, run_directory, p)
 
-make_video(run_directory; fps=10)
+include("make_video.jl")
+make_video(run_directory)
