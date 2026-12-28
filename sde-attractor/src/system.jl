@@ -46,6 +46,10 @@ function SDEParams(;
     solver  = :SOSRA,
     dt      = 1e-3,
 )
+    separation = hypot(cx2 - cx1, cy2 - cy1)
+    if separation >= 1e-8 && separation <= R1 + R2
+        throw(ArgumentError("circles with different centres must not touch or overlap"))
+    end
     scale = _compute_scale(cx1, cy1, R1, cx2, cy2, R2, barrier)
     return SDEParams(cx1, cy1, R1, cx2, cy2, R2, barrier, ω1, ω2, σ, tspan, u0, solver, dt, scale)
 end

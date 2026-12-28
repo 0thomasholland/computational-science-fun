@@ -50,7 +50,7 @@ end
 
 Numerically finds the peak of the unscaled potential d1²·d2² along the direct
 path between the two cycles, then returns `barrier / peak` so that V = barrier at the saddle.
-Only right for concentric circles or circles that are side by side.
+The constructor only allows concentric circles or circles that are side by side.
 """
 function _compute_scale(cx1, cy1, R1, cx2, cy2, R2, barrier)
     D = sqrt((cx2 - cx1)^2 + (cy2 - cy1)^2)

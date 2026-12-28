@@ -24,7 +24,7 @@ which is negative inside the circle and positive outside. The potential is
 
 $$V(x, y) = \lambda \, d_1^2 \, d_2^2$$
 
-so $V = 0$ on both circles. The code picks $\lambda$ so that $V$ equals `barrier` at the saddle between them. The centres and radii can be set separately, and the barrier height sets how hard it is to cross. The scaling is only right for concentric circles or circles that sit side by side, not for ones that overlap or are nested off-centre.
+so $V = 0$ on both circles. The code picks $\lambda$ so that $V$ equals `barrier` at the saddle between them. The centres and radii can be set separately, and the barrier height sets how hard it is to cross. The circles must be concentric or side by side. The code rejects ones that overlap or are nested off-centre, because this scaling would be wrong for them.
 
 ### Motion
 
