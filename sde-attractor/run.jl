@@ -24,7 +24,7 @@ p = SDEParams(
     dt      = 1e-4,
 )
 
-println("Kramers estimate of mean first passage time: ", round(kramers_estimate(p); sigdigits=3))
+println("Kramers factor exp(2ΔV/σ²), without the prefactor: ", round(kramers_estimate(p); sigdigits=3))
 
 # %% Verify potential shape (scan along the inter-cycle path)
 let

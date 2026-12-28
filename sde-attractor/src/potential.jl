@@ -135,9 +135,10 @@ end
 """
     kramers_estimate(p)
 
-Order-of-magnitude first-passage time, exp(ΔV / σ²), with no prefactor.
-The Kramers exponent for this noise is 2ΔV / σ², so this is an underestimate.
+Exponential part of Kramers' formula for the mean first-passage time, exp(2ΔV / σ²).
+The full formula has a prefactor that depends on the shape of the potential and is
+not calculated here, so use this only to compare barrier heights and noise levels.
 """
 function kramers_estimate(p)
-    return exp(barrier_height(p) / p.σ^2)
+    return exp(2 * barrier_height(p) / p.σ^2)
 end

@@ -50,7 +50,7 @@ For low noise and no rotation, Kramers' formula gives the mean time to cross the
 
 $$\tau \approx C \exp\!\left(\frac{2 \Delta V}{\sigma^2}\right)$$
 
-where $C$ depends on the shape of the potential. With the default settings $2\Delta V/\sigma^2 \approx 0.9$, so the noise is not low and crossings are common.
+where $C$ depends on the shape of the potential. The code prints only the exponential part. With the default settings $2\Delta V/\sigma^2 \approx 0.9$, so the noise is not low and crossings are common.
 
 ## Running
 
@@ -96,7 +96,6 @@ Runs 1–6 use concentric circles. Run 7 switches to signed distances, run 8 mov
 
 ## Known problems
 
-- **The printed Kramers estimate is too small.** The code uses $\exp(\Delta V/\sigma^2)$, without the factor of 2 or the constant $C$. It prints 1.56 for the default settings, while simulations gave a mean of about 20.
 - **The density is too spread out.** Upwind advection smears it, which makes the rings about a third too wide on this grid.
 - **`mass_partition.png` draws cycle 1 in white on a white background.**
 - **Video export can fail on Apple silicon.** In one test, macOS killed the bundled ffmpeg. The frames are still saved.
