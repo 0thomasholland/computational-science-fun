@@ -32,6 +32,6 @@ A small library for point masses under Newtonian gravity, with a leapfrog integr
 
 ## Running the projects
 
-Each README has its own instructions. With [Nix](https://nixos.org), `nix develop` in this folder gives a shell with Rust, Julia, gfortran, uv, make and ffmpeg.
+Each README has its own instructions. With [Nix](https://nixos.org), `nix develop` in this folder gives a shell with Rust, Julia, gfortran, uv, make, ffmpeg and Git LFS.
 
-Images and videos are stored with [Git LFS](https://git-lfs.com), which is not in the Nix shell. Without it, a clone contains small text files in their place. The seismic GIFs currently stay as text files even with it, but the MP4 versions download normally.
+Images and videos are stored with [Git LFS](https://git-lfs.com). Without it, a clone contains small text files in their place.

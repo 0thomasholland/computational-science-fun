@@ -31,6 +31,7 @@
             gfortran
             gnumake
             ffmpeg
+            git-lfs
           ];
         };
       });
