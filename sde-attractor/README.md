@@ -1,8 +1,8 @@
 # Two limit cycles with noise
 
-A 2D system with two circular limit cycles. Without noise, it settles onto one circle and goes round it for ever. With noise, it sometimes gets pushed over the barrier onto the other one.
+A 2D system with two circular limit cycles, which are loops that the system settles onto. Without noise, it goes round one circle for ever. Noise sometimes pushes it over the barrier onto the other one.
 
-I solve it in Julia in two ways: following one random trajectory at a time, and evolving the probability density of all of them.
+I solve it in Julia in two ways: as single random trajectories, using a stochastic differential equation (SDE), and as the probability density of all of them.
 
 <img src="density.gif" width="420" alt="Fokker–Planck density from t = 0 to 12">
 
@@ -24,7 +24,7 @@ which is negative inside the circle and positive outside. The potential is
 
 $$V(x, y) = \lambda \, d_1^2 \, d_2^2$$
 
-so $V = 0$ on both circles. The code picks $\lambda$ so that $V$ equals `barrier` at the saddle between them. The centres and radii can be set separately, and the barrier height sets how hard it is to cross. The circles must be concentric or side by side. The code rejects ones that overlap or are nested off-centre, because this scaling would be wrong for them.
+so $V = 0$ on both circles. The code picks $\lambda$ so that $V$ equals `barrier` at the saddle between them. You can set the centres and radii separately. A higher barrier is harder to cross. The circles must be concentric or side by side. The code rejects ones that overlap or are nested off-centre, because this scaling would be wrong for them.
 
 ### Motion
 
@@ -42,7 +42,7 @@ The density $\rho(x, y, t)$ of the same system follows the Fokker–Planck equat
 
 $$\frac{\partial \rho}{\partial t} = -\nabla \cdot (f \rho) + \frac{\sigma^2}{2} \nabla^2 \rho$$
 
-This is solved on a 120 × 220 grid with RK4 in time. The rings are thinner than one grid cell, and plain upwind differences made them a third too wide. The flux between cells now uses the Scharfetter–Gummel scheme, which is exact for a constant drift across the face. Nothing flows out through the edges of the grid, so the total stays at 1.
+I solve this on a 120 × 220 grid, with fourth-order Runge–Kutta steps in time. The rings are thinner than one grid cell, and plain upwind differences made them a third too wide. The flux between cells now uses the Scharfetter–Gummel scheme, which is exact for a constant drift across the face. Nothing flows out through the edges of the grid, so the total stays at 1.
 
 `checks/density.jl` compares this with 20,000 random trajectories. At $t = 4$ the solver puts 22.4% of the probability in cycle 2, and 22.3 ± 0.3% of the trajectories are there.
 
@@ -65,9 +65,9 @@ where $C$ depends on the shape of the potential. The code prints only the expone
 
 Kramers' formula says $\ln \tau$ should rise by $2 \Delta V = 2$ for each unit of $1/\sigma^2$. Without rotation I get slopes of 1.7 to 2.1. With rotation they are 2.5 to 3.1, so the formula does not describe the default system.
 
-## Running
+## How to run it
 
-Julia 1.13 is the version in the manifest. The videos need `ffmpeg`. Install the packages once:
+You need Julia 1.13, plus `ffmpeg` for the videos. Install the packages once:
 
 ```bash
 julia --project -e 'using Pkg; Pkg.instantiate()'
@@ -81,9 +81,9 @@ julia --project -e 'using Pkg; Pkg.instantiate()'
 | `julia make_video.jl 2` | Rebuilds the video for density run 2 |
 | `julia --project vector_field.jl` | Plots the drift as arrows |
 | `julia --project -t auto checks/crossing_time.jl` | Measures the crossing times above |
-| `julia --project -t auto checks/density.jl` | Compares the two ways of solving the system |
+| `julia --project -t auto checks/density.jl` | Compares the density with random trajectories |
 
-Parameters are set at the top of `run.jl` and `sde_push.jl`, and snapshot times in `t_ends`. The files have `# %%` markers, so `run.jl` can also be run block by block in VS Code. Trajectory data (`.jld2`) is not in the repository, so `replot.jl` only works on runs you have made yourself.
+Set the parameters at the top of `run.jl` and `sde_push.jl`. In `sde_push.jl`, `t_ends` sets the snapshot times. `run.jl` has `# %%` markers, so you can also run it block by block in VS Code. The repository does not include trajectory data (`.jld2`), so `replot.jl` only works on runs you have made yourself.
 
 ### Parameters
 
@@ -108,4 +108,10 @@ Parameters are set at the top of `run.jl` and `sde_push.jl`, and snapshot times 
 
 ## Runs
 
-Runs 1–6 use concentric circles. Run 7 switches to signed distances, run 8 moves the circles apart, and runs 12 and 13 plot $d_1 - d_2$ to show which cycle the system is on. Runs 1–13 let the solver choose its time step, which produced long spikes away from the circles. Run 14 uses a fixed step. The saved density runs use the older upwind scheme, so their rings are too wide.
+- Runs 1–6 use concentric circles.
+- Run 7 switches to signed distances.
+- Run 8 moves the circles apart.
+- Runs 12 and 13 plot $d_1 - d_2$ to show which cycle the system is on.
+- Run 14 uses a fixed time step. Before that the solver chose its own step, which produced long spikes away from the circles.
+
+The saved density runs use the older upwind scheme, so their rings are too wide.

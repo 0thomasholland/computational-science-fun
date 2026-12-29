@@ -1,6 +1,6 @@
 # Seismic wave modeller
 
-A 2D elastic wave simulator written in Rust. It solves the velocity–stress equations with finite differences on a staggered grid (the Virieux scheme) and saves the wavefield as frames for a video.
+A 2D simulator of waves through rock, written in Rust. It solves the velocity–stress equations with finite differences on a staggered grid (the Virieux scheme). It saves the waves as frames for a video.
 
 ![Three sources in a 16 km × 16 km uniform medium](output/1.gif)
 
@@ -12,7 +12,7 @@ Two sources in a 10 km × 10 km model with slower rock above 5000 m and faster r
 
 ## Method
 
-Velocities and stresses are stored at different points on the grid, half a cell apart:
+The grid stores velocities and stresses at different points, half a cell apart:
 
 ```
 σxx,σzz ----vx---- σxx,σzz ----vx---- σxx,σzz
@@ -30,17 +30,17 @@ $$\frac{\partial \sigma_{xx}}{\partial t} = (\lambda+2\mu)\frac{\partial v_x}{\p
 
 $$\frac{\partial \sigma_{xz}}{\partial t} = \mu\!\left[\frac{\partial v_x}{\partial z} + \frac{\partial v_z}{\partial x}\right]$$
 
-**Sources** add a Ricker wavelet equally to σxx and σzz, like a small explosion. They only make P-waves. S-waves appear when those hit an edge or a boundary between rocks.
+**Sources** add a Ricker wavelet equally to σxx and σzz, like a small explosion. They make only compression waves (P-waves). Shear waves (S-waves) appear when P-waves hit an edge or a boundary between rocks.
 
-**Materials** can vary across the grid. Density is averaged arithmetically onto the velocity points, and μ harmonically onto the σxz points.
+**Materials** can vary across the grid. The velocity points use the arithmetic mean of the density around them. The σxz points use the harmonic mean of μ.
 
-**Energy** is printed every `report_period` steps as a check. The potential part is calculated from the stresses:
+**Energy** is a check on the run. The program prints it every `report_period` steps, with the potential part calculated from the stresses:
 
 $$W = \frac{(\lambda+2\mu)(\sigma_{xx}^2+\sigma_{zz}^2) - 2\lambda\,\sigma_{xx}\sigma_{zz}}{8\mu(\lambda+\mu)} + \frac{\sigma_{xz}^2}{2\mu}$$
 
 ## Speed
 
-The updates are shared between threads with Rayon. My first version worked them out in parallel, collected them all in a list and then wrote them back one at a time. It was about 8 times slower than the serial code on a 300 × 300 grid and 4 times slower on 1000 × 1000. Writing the results in place fixed this. With 12 threads:
+Rayon, a Rust library, shares the updates between threads. My first version calculated them in parallel, but collected them in a list and wrote them back one at a time. Compared with the serial code, it was about 8 times slower on a 300 × 300 grid and 4 times slower on 1000 × 1000. Writing the results in place fixed this. With 12 threads:
 
 | Grid | Serial | Parallel |
 |------|--------|----------|
@@ -53,7 +53,7 @@ These times leave out drawing the frames, which takes most of a normal run.
 
 `cargo test --release -- --nocapture` checks that:
 
-- once the source has finished, total energy stays constant (to within 0.1% in a uniform model)
+- total energy stays constant after the source finishes (to within 0.1% in a uniform model)
 - P-waves travel at the right speed (2960 m/s for an expected 3000 m/s)
 - all four edges reflect in the same way
 - P-waves on their own have no curl
@@ -61,7 +61,7 @@ These times leave out drawing the frames, which takes most of a normal run.
 
 `cargo test --release speed -- --ignored --nocapture` repeats the timings above.
 
-## Running
+## How to run it
 
 You need Rust and `make`, plus `ffmpeg` for videos.
 
@@ -87,7 +87,7 @@ Use a new `ITER` each time. The numbers 1, 2, 3, 10 and 20 hold the videos in th
 | `two_layer_config.toml` | Two layers, 10 km × 10 km |
 | `large_config.toml` | Three sources, 16 km × 16 km |
 
-Blocks of different rock are added with `[[regions]]`, using grid indices. Later regions overwrite earlier ones:
+Add blocks of different rock with `[[regions]]`, using grid indices. Later regions overwrite earlier ones:
 
 ```toml
 [[regions]]
@@ -102,17 +102,17 @@ rho = 3000.0      # density (kg/m³)
 
 `trigger_time` delays a source, in seconds. `field` chooses what to plot: `vx`, `vz`, `vmag`, `divergence`, `curl`, `sigma_xx`, `sigma_zz` or `sigma_xz`.
 
-If `dt` is left out, it is set from the stability limit:
+If you leave out `dt`, the program sets it from the stability limit:
 
 ```
 dt = cfl_safety * min(dx, dz) / (vp_max * √2)
 ```
 
-As a rule of thumb, use at least 10 grid points for the shortest wavelength, which belongs to the S-waves. At 20 Hz and 1732 m/s that is 87 m, so the spacing should be 8.7 m or less. The example files use 10 m, slightly coarser than this.
+Use at least 10 grid points for the shortest wavelength, which belongs to the S-waves. At 20 Hz and 1732 m/s that wavelength is 87 m, so the spacing should be 8.7 m or less. The example files use 10 m, which is slightly too coarse.
 
-## Known problems
+## Limits
 
-- **All four edges are rigid walls**, so every wave reflects back into the model. There is no free surface, so there are no Rayleigh waves.
+All four edges are rigid walls, so every wave reflects back into the model. There is no free surface, so there are no Rayleigh waves.
 
 ## Next
 

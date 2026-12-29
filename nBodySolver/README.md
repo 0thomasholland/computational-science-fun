@@ -1,14 +1,14 @@
 # N-body gravity
 
-A small Julia library that moves point masses under each other's gravity in 3D. The solver works; there is no example simulation or plotting yet.
+A small Julia library that moves point masses under each other's gravity in 3D. It has tests, but no example simulation or plotting yet.
 
 ## Method
 
 - `compute_forces` adds up the Newtonian attraction between every pair of bodies, in SI units.
-- `step!` advances the system with a kick-drift-kick leapfrog, which is second order. On a circular two-body orbit, halving the time step cuts the position error after one period by about four times (`julia --project checks/orbit_accuracy.jl`).
+- `step!` advances the system with a kick-drift-kick leapfrog, which is second order. On a circular two-body orbit, half the time step gives about a quarter of the position error after one period. `julia --project checks/orbit_accuracy.jl` checks this.
 - `total_energy` returns kinetic plus potential energy, to check how well a run conserves it.
 
-Forces are not softened, so bodies that pass very close to each other need a very small time step.
+The force grows without limit as two bodies meet, because there is no softening. Close passes need a very small time step.
 
 ## Example
 
@@ -40,7 +40,7 @@ Start Julia with `julia --project` and run `] instantiate` the first time.
 julia --project -e 'using Pkg; Pkg.test()'
 ```
 
-The tests check that energy is conserved for two bodies falling towards each other and for a circular orbit, and that the circular orbit keeps its radius.
+The tests check that two falling bodies and a circular orbit both conserve energy, and that the orbit keeps its radius.
 
 ## Next
 
