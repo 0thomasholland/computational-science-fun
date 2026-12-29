@@ -8,9 +8,9 @@ I solve it in Julia in two ways: following one random trajectory at a time, and 
 
 The probability density from the Fokker–Planck solver, from t = 0 to 12. It starts as a blob inside the lower cycle, spreads around it, and leaks across to the upper one.
 
-![A single trajectory from the SDE solver](https://media.githubusercontent.com/media/0thomasholland/computational-science-fun/refs/heads/main/sde-attractor/runs/run_013/figure.png)
+![A single trajectory from the SDE solver](https://media.githubusercontent.com/media/0thomasholland/computational-science-fun/refs/heads/main/sde-attractor/runs/run_014/figure.png)
 
-One trajectory over 200 time units, coloured by time. Dotted lines mark each move from one circle to the other.
+One trajectory over 200 time units. Dotted lines mark each move from one circle to the other.
 
 ## Equations
 
@@ -108,4 +108,4 @@ Parameters are set at the top of `run.jl` and `sde_push.jl`, and snapshot times 
 
 ## Runs
 
-Runs 1–6 use concentric circles. Run 7 switches to signed distances, run 8 moves the circles apart, and runs 12 and 13 plot $d_1 - d_2$ to show which cycle the system is on.
+Runs 1–6 use concentric circles. Run 7 switches to signed distances, run 8 moves the circles apart, and runs 12 and 13 plot $d_1 - d_2$ to show which cycle the system is on. Runs 1–13 let the solver choose its time step, which produced long spikes away from the circles. Run 14 uses a fixed step. The saved density runs use the older upwind scheme, so their rings are too wide.
