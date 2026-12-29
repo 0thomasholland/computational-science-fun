@@ -44,6 +44,8 @@ $$\frac{\partial \rho}{\partial t} = -\nabla \cdot (f \rho) + \frac{\sigma^2}{2}
 
 This is solved on a 120 × 220 grid with RK4 in time. The rings are thinner than one grid cell, and plain upwind differences made them a third too wide. The flux between cells now uses the Scharfetter–Gummel scheme, which is exact for a constant drift across the face. Nothing flows out through the edges of the grid, so the total stays at 1.
 
+`checks/density.jl` compares this with 20,000 random trajectories. At $t = 4$ the solver puts 22.4% of the probability in cycle 2, and 22.3 ± 0.3% of the trajectories are there.
+
 ### Crossing times
 
 For low noise and no rotation, Kramers' formula gives the mean time to cross the barrier as
@@ -51,6 +53,17 @@ For low noise and no rotation, Kramers' formula gives the mean time to cross the
 $$\tau \approx C \exp\!\left(\frac{2 \Delta V}{\sigma^2}\right)$$
 
 where $C$ depends on the shape of the potential. The code prints only the exponential part. With the default settings $2\Delta V/\sigma^2 \approx 0.9$, so the noise is not low and crossings are common.
+
+`checks/crossing_time.jl` measures the mean time to get from cycle 1 to cycle 2 over 400 trajectories:
+
+| σ | No rotation | $\omega = 1$ |
+|---|-------------|--------------|
+| 1.5 | 34 ± 2 | 21 ± 1 |
+| 1.0 | 109 ± 5 | 120 ± 6 |
+| 0.8 | 280 ± 10 | 490 ± 20 |
+| 0.7 | 660 ± 30 | 1860 ± 90 |
+
+Kramers' formula says $\ln \tau$ should rise by $2 \Delta V = 2$ for each unit of $1/\sigma^2$. Without rotation I get slopes of 1.7 to 2.1. With rotation they are 2.5 to 3.1, so the formula does not describe the default system.
 
 ## Running
 
@@ -67,6 +80,8 @@ julia --project -e 'using Pkg; Pkg.instantiate()'
 | `julia --project replot.jl 3` | Redraws the figure for run 3 |
 | `julia make_video.jl 2` | Rebuilds the video for density run 2 |
 | `julia --project vector_field.jl` | Plots the drift as arrows |
+| `julia --project -t auto checks/crossing_time.jl` | Measures the crossing times above |
+| `julia --project -t auto checks/density.jl` | Compares the two ways of solving the system |
 
 Parameters are set at the top of `run.jl` and `sde_push.jl`, and snapshot times in `t_ends`. The files have `# %%` markers, so `run.jl` can also be run block by block in VS Code. Trajectory data (`.jld2`) is not in the repository, so `replot.jl` only works on runs you have made yourself.
 
@@ -87,6 +102,7 @@ Parameters are set at the top of `run.jl` and `sde_push.jl`, and snapshot times 
 |------|----------|
 | `src/potential.jl` | Potential, gradient and barrier |
 | `src/system.jl` | Parameters, drift, noise and transition detection |
+| `src/fokker_planck.jl` | Fokker–Planck solver |
 | `src/plots.jl` | Trajectory figure |
 | `src/io.jl` | Saving and loading runs |
 
