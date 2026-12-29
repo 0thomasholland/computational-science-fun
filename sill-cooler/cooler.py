@@ -21,7 +21,7 @@ N = 100  # Number of spatial nodes
 dz = d / (N - 1)  # Distance between nodes [metres]
 z = np.linspace(0, d, N)  # Height above the sill [metres]
 
-# Temporal grid (Ensuring numerical stability)
+# Temporal grid (the step is set by the stability limit)
 # For FTCS, dt must be <= dz^2 / (2 * kappa)
 dt = (dz**2) / (2.5 * kappa)
 total_time = 20000.0 * years  # Run simulation for 20,000 years

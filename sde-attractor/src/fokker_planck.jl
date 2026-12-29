@@ -130,8 +130,8 @@ end
 
 Integrate the FP equation from t=0 to `maximum(checkpoints)` in a single run.
 `checkpoints` must be sorted ascending.
-At each checkpoint, fires `on_snapshot(xs, ys, t, ρ_copy)` before continuing —
-the copy is independent so on_snapshot can be dispatched asynchronously.
+At each checkpoint, fires `on_snapshot(xs, ys, t, ρ_copy)` before continuing.
+It gets its own copy of the density, so it can keep it or use it on another thread.
 """
 function solve_fp(checkpoints::AbstractVector{Float64}, g::FPGrid, p::SDEParams;
     on_snapshot=nothing)

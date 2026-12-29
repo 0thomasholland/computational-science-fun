@@ -127,7 +127,7 @@ Return V at the saddle between the two cycles (should equal p.barrier by constru
 """
 function barrier_height(p)
     ext = find_extrema(p)
-    isempty(ext.maxima) && error("No saddle found — check geometry / barrier parameter")
+    isempty(ext.maxima) && error("No saddle found: check geometry / barrier parameter")
     x_s, y_s = ext.maxima[1]
     return V(x_s, y_s, p)
 end
