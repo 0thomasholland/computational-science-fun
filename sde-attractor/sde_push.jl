@@ -6,10 +6,7 @@ Pkg.activate(@__DIR__);
 using DualLimitCycle
 using CairoMakie
 
-
-# Snapshot times
 t_ends = collect(0.0:0.1:12.0)
-
 
 # Parameters (mirror run.jl)
 
@@ -26,13 +23,7 @@ p = SDEParams(
     dt=1e-5,
 )
 
-
-
-# Grid
-
 g = FPGrid()
-
-# Plot
 
 function plot_fp(xs, ys, ρ, g::FPGrid, p::SDEParams, t::Float64)
     fig = Figure(size=(650, 900))
@@ -62,8 +53,6 @@ function plot_fp(xs, ys, ρ, g::FPGrid, p::SDEParams, t::Float64)
     return fig
 end
 
-# I/O helpers
-
 snapshot_name(t::Float64) = string(t)
 
 """
@@ -75,8 +64,6 @@ function fp_run_dir(base_dir::AbstractString)
     dir = run_dir(base_dir, n)
     return dir
 end
-
-# Mass partition plot
 
 function plot_mass_partition(ts, m1, m2, run_dir::AbstractString, p::SDEParams)
     y_divide = (p.cy1 + p.cy2) / 2

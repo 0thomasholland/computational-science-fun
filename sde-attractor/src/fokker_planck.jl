@@ -14,8 +14,6 @@ Base.@kwdef struct FPGrid
     σ0y::Float64 = 0.5
 end
 
-# Drift evaluated on a 2D grid
-
 function build_grid(g::FPGrid, p::SDEParams)
     xs = range(g.xmin, g.xmax, length=g.nx)
     ys = range(g.ymin, g.ymax, length=g.ny)
@@ -40,8 +38,6 @@ function build_grid(g::FPGrid, p::SDEParams)
     return xs, ys, dx, dy, Fx, Fy
 end
 
-# Initial PDF
-
 function initial_pdf(xs, ys, g::FPGrid)
     ρ = zeros(g.nx, g.ny)
     dx = step(xs)
@@ -56,8 +52,6 @@ function initial_pdf(xs, ys, g::FPGrid)
     ρ ./= (sum(ρ) * dx * dy)
     return ρ
 end
-
-# Fluxes between cells
 
 bernoulli(z) = abs(z) < 1e-8 ? 1 - z / 2 : z / expm1(z)
 
@@ -78,8 +72,6 @@ function face_weights(F, h, D, dim)
     v = (selectdim(F, dim, 1:n-1) .+ selectdim(F, dim, 2:n)) ./ 2
     return D / h .* bernoulli.(-v .* h ./ D), D / h .* bernoulli.(v .* h ./ D)
 end
-
-# Fokker-Planck RHS
 
 # What leaves one cell enters its neighbour, and nothing crosses the edges of the
 # grid, so the total probability stays constant.
