@@ -357,8 +357,7 @@ impl Simulation {
         while !self.is_finished() {
             self.step();
 
-            // Print progress report_period times over the run
-            if self.current_timestep % (self.params.nt / self.params.report_period) == 0 {
+            if self.current_timestep % self.params.report_period == 0 {
                 println!("Step {}/{}", self.current_timestep, self.params.nt);
             }
         }
